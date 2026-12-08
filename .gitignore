@@ -1,6 +1,9 @@
 # User specific files
 dataset/
 output/
+.idea/
+spark-warehouse/
+metastore_db/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

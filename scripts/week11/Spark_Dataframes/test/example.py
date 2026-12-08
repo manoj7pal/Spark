@@ -1,3 +1,4 @@
+import os
 from pyspark.sql import SparkSession
 from pyspark import SparkConf
 
@@ -7,23 +8,19 @@ from pyspark import SparkConf
 #     .getOrCreate()
 # OR
 
-import os
-
-spark_home = os.environ.get('SPARK_HOME', None)
-
-print(spark_home)
-
 # Spark Configuration
-sparkConf = SparkConf()
-sparkConf.set("spark.appName", "My First Application")
-sparkConf.set("spark.master", "local[*]")
+# sparkConf = SparkConf()
+# sparkConf.set("spark.appName", "My First Application")
+# sparkConf.set("spark.master", "local[*]")
+print('_____')
+
 
 # Spark Session
 spark = SparkSession.builder \
     .config(sparkConf) \
     .getOrCreate()
 
-# Logic here
+print(spark)
 
 
 # Close spark session
