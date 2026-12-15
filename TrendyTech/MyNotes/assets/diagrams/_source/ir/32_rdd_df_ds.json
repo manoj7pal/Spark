@@ -1,0 +1,54 @@
+{
+ "title": "RDD vs DataFrame vs Dataset",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "ds",
+   "label": "Dataset[T]\ne.g. Dataset[Employee]\ntyped - errors at COMPILE time\nScala / Java only",
+   "color": "purple"
+  },
+  {
+   "id": "df",
+   "label": "DataFrame = Dataset[Row]\ngeneric rows, named columns\ntypes checked at RUN time\nPython, Scala, Java, R",
+   "color": "blue"
+  },
+  {
+   "id": "rdd",
+   "label": "RDD\nno schema, no optimizer\nlowest level, most flexible",
+   "color": "gray"
+  },
+  {
+   "id": "cat",
+   "label": "Catalyst optimizer\n+ Tungsten engine",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "ds",
+   "to": "cat",
+   "label": "optimized by"
+  },
+  {
+   "from": "df",
+   "to": "cat",
+   "label": "optimized by"
+  },
+  {
+   "from": "cat",
+   "to": "rdd",
+   "label": "compiles down to"
+  }
+ ],
+ "groups": [
+  {
+   "id": "st",
+   "label": "Structured APIs (unified in Spark 2.0)",
+   "members": [
+    "ds",
+    "df"
+   ],
+   "color": "blue"
+  }
+ ]
+}

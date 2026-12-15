@@ -1,0 +1,83 @@
+{
+ "title": "HDFS: Master / Slave Architecture",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "c",
+   "label": "Client",
+   "color": "blue"
+  },
+  {
+   "id": "nn",
+   "label": "NameNode (Master)\nstores METADATA\n= block mapping info",
+   "color": "purple"
+  },
+  {
+   "id": "d1",
+   "label": "DN1\nB1  B3",
+   "color": "orange"
+  },
+  {
+   "id": "d2",
+   "label": "DN2\nB2",
+   "color": "orange"
+  },
+  {
+   "id": "d3",
+   "label": "DN3\nB1  B2",
+   "color": "orange"
+  },
+  {
+   "id": "d4",
+   "label": "DN4\nB3  B4",
+   "color": "orange"
+  }
+ ],
+ "edges": [
+  {
+   "from": "c",
+   "to": "nn",
+   "both": true,
+   "label": "1. where is file1?\n2. B1 on DN1, DN3 ..."
+  },
+  {
+   "from": "nn",
+   "to": "d1",
+   "dashed": true,
+   "back": true
+  },
+  {
+   "from": "nn",
+   "to": "d2",
+   "dashed": true,
+   "back": true,
+   "label": "heartbeats\nevery 3 s"
+  },
+  {
+   "from": "nn",
+   "to": "d3",
+   "dashed": true,
+   "back": true
+  },
+  {
+   "from": "nn",
+   "to": "d4",
+   "dashed": true,
+   "back": true
+  }
+ ],
+ "groups": [
+  {
+   "id": "dn",
+   "label": "DataNodes (Slaves) store the ACTUAL data",
+   "members": [
+    "d1",
+    "d2",
+    "d3",
+    "d4"
+   ],
+   "color": "orange"
+  }
+ ],
+ "note": "3. The client then reads/writes the blocks DIRECTLY on the DataNodes.\n   Data never flows through the NameNode."
+}

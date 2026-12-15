@@ -1,0 +1,72 @@
+{
+ "title": "Word count = 2 stages, 1 shuffle",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "a",
+   "label": "textFile",
+   "color": "orange"
+  },
+  {
+   "id": "b",
+   "label": "flatMap",
+   "color": "green"
+  },
+  {
+   "id": "c",
+   "label": "map\n(word, 1)",
+   "color": "green"
+  },
+  {
+   "id": "d",
+   "label": "reduceByKey",
+   "color": "red"
+  },
+  {
+   "id": "e",
+   "label": "collect /\nsaveAsTextFile",
+   "color": "blue"
+  }
+ ],
+ "edges": [
+  {
+   "from": "a",
+   "to": "b"
+  },
+  {
+   "from": "b",
+   "to": "c"
+  },
+  {
+   "from": "c",
+   "to": "d",
+   "color": "red",
+   "label": "SHUFFLE\n(written to disk)"
+  },
+  {
+   "from": "d",
+   "to": "e"
+  }
+ ],
+ "groups": [
+  {
+   "id": "s1",
+   "label": "Stage 1: ShuffleMapStage (narrow, pipelined)",
+   "members": [
+    "a",
+    "b",
+    "c"
+   ],
+   "color": "green"
+  },
+  {
+   "id": "s2",
+   "label": "Stage 2: ResultStage",
+   "members": [
+    "d",
+    "e"
+   ],
+   "color": "blue"
+  }
+ ]
+}

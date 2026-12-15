@@ -1,0 +1,89 @@
+{
+ "title": "HDFS block <-> RDD partition (1:1)",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "b1",
+   "label": "Block 1",
+   "color": "orange"
+  },
+  {
+   "id": "b2",
+   "label": "Block 2",
+   "color": "orange"
+  },
+  {
+   "id": "b3",
+   "label": "Block 3",
+   "color": "orange"
+  },
+  {
+   "id": "b4",
+   "label": "Block 4",
+   "color": "orange"
+  },
+  {
+   "id": "p1",
+   "label": "Partition 1",
+   "color": "blue"
+  },
+  {
+   "id": "p2",
+   "label": "Partition 2",
+   "color": "blue"
+  },
+  {
+   "id": "p3",
+   "label": "Partition 3",
+   "color": "blue"
+  },
+  {
+   "id": "p4",
+   "label": "Partition 4",
+   "color": "blue"
+  }
+ ],
+ "edges": [
+  {
+   "from": "b1",
+   "to": "p1",
+   "label": "load"
+  },
+  {
+   "from": "b2",
+   "to": "p2"
+  },
+  {
+   "from": "b3",
+   "to": "p3"
+  },
+  {
+   "from": "b4",
+   "to": "p4"
+  }
+ ],
+ "groups": [
+  {
+   "id": "h",
+   "label": "HDFS file (on DISK)",
+   "members": [
+    "b1",
+    "b2",
+    "b3",
+    "b4"
+   ],
+   "color": "orange"
+  },
+  {
+   "id": "r",
+   "label": "One RDD (in RAM across executors)",
+   "members": [
+    "p1",
+    "p2",
+    "p3",
+    "p4"
+   ],
+   "color": "blue"
+  }
+ ]
+}

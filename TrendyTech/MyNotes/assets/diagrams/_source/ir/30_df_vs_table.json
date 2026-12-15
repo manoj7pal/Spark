@@ -1,0 +1,81 @@
+{
+ "title": "DataFrame vs Spark Table",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "dfd",
+   "label": "Data\n(in executor memory)",
+   "color": "blue"
+  },
+  {
+   "id": "dfm",
+   "label": "Metadata / schema\n(temporary catalog)",
+   "color": "yellow"
+  },
+  {
+   "id": "tbd",
+   "label": "Data files\n(HDFS / S3 / data lake)",
+   "color": "orange"
+  },
+  {
+   "id": "tbm",
+   "label": "Metadata / schema\n(Hive metastore)",
+   "color": "purple"
+  },
+  {
+   "id": "dfx",
+   "label": "Gone when the\nSparkSession ends",
+   "color": "red"
+  },
+  {
+   "id": "tbx",
+   "label": "Persistent, shared\nacross sessions & users",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "dfd",
+   "to": "dfx",
+   "hidden": true
+  },
+  {
+   "from": "dfm",
+   "to": "dfx",
+   "dashed": true
+  },
+  {
+   "from": "tbd",
+   "to": "tbx",
+   "hidden": true
+  },
+  {
+   "from": "tbm",
+   "to": "tbx",
+   "dashed": true
+  }
+ ],
+ "groups": [
+  {
+   "id": "df",
+   "label": "DataFrame (temporary)",
+   "members": [
+    "dfd",
+    "dfm",
+    "dfx"
+   ],
+   "color": "blue"
+  },
+  {
+   "id": "tb",
+   "label": "Spark table (persistent)",
+   "members": [
+    "tbd",
+    "tbm",
+    "tbx"
+   ],
+   "color": "orange"
+  }
+ ],
+ "note": "Both = data + schema. That schema is what lets Spark optimize - plain RDDs have none."
+}

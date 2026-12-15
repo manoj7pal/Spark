@@ -1,0 +1,68 @@
+{
+ "title": "Balanced executor sizing: worked example (10 nodes x 16 cores x 64 GB)",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "n",
+   "label": "Per node: 16 cores, 64 GB",
+   "color": "orange"
+  },
+  {
+   "id": "os",
+   "label": "Leave 1 core + 1 GB for\nOS / Hadoop daemons\n= 15 cores, 63 GB",
+   "color": "gray"
+  },
+  {
+   "id": "c",
+   "label": "5 cores per executor\n15 / 5 = 3 executors per node",
+   "color": "blue"
+  },
+  {
+   "id": "m",
+   "label": "63 GB / 3 = 21 GB per executor",
+   "color": "blue"
+  },
+  {
+   "id": "ov",
+   "label": "Minus memory overhead\nmax(384 MB, ~7-10%) = ~1.5-2 GB\n= ~19 GB executor memory",
+   "color": "yellow"
+  },
+  {
+   "id": "cl",
+   "label": "10 nodes x 3 = 30 executors",
+   "color": "green"
+  },
+  {
+   "id": "am",
+   "label": "Minus 1 for the YARN\nApplication Master\n= 29 executors",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "n",
+   "to": "os"
+  },
+  {
+   "from": "os",
+   "to": "c"
+  },
+  {
+   "from": "c",
+   "to": "m"
+  },
+  {
+   "from": "m",
+   "to": "ov"
+  },
+  {
+   "from": "ov",
+   "to": "cl"
+  },
+  {
+   "from": "cl",
+   "to": "am"
+  }
+ ],
+ "note": "spark-submit --num-executors 29 --executor-cores 5 --executor-memory 19g"
+}

@@ -1,0 +1,145 @@
+{
+ "title": "repartition() vs coalesce()",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "a",
+   "label": "P1",
+   "color": "gray"
+  },
+  {
+   "id": "b",
+   "label": "P2",
+   "color": "gray"
+  },
+  {
+   "id": "c",
+   "label": "P3",
+   "color": "gray"
+  },
+  {
+   "id": "d",
+   "label": "P4",
+   "color": "gray"
+  },
+  {
+   "id": "x",
+   "label": "new P1",
+   "color": "red"
+  },
+  {
+   "id": "y",
+   "label": "new P2",
+   "color": "red"
+  },
+  {
+   "id": "e",
+   "label": "P1",
+   "color": "gray"
+  },
+  {
+   "id": "f",
+   "label": "P2",
+   "color": "gray"
+  },
+  {
+   "id": "g",
+   "label": "P3",
+   "color": "gray"
+  },
+  {
+   "id": "h",
+   "label": "P4",
+   "color": "gray"
+  },
+  {
+   "id": "u",
+   "label": "new P1",
+   "color": "green"
+  },
+  {
+   "id": "v",
+   "label": "new P2",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "a",
+   "to": "x"
+  },
+  {
+   "from": "a",
+   "to": "y"
+  },
+  {
+   "from": "b",
+   "to": "x"
+  },
+  {
+   "from": "b",
+   "to": "y"
+  },
+  {
+   "from": "c",
+   "to": "x"
+  },
+  {
+   "from": "c",
+   "to": "y"
+  },
+  {
+   "from": "d",
+   "to": "x"
+  },
+  {
+   "from": "d",
+   "to": "y"
+  },
+  {
+   "from": "e",
+   "to": "u"
+  },
+  {
+   "from": "f",
+   "to": "u"
+  },
+  {
+   "from": "g",
+   "to": "v"
+  },
+  {
+   "from": "h",
+   "to": "v"
+  }
+ ],
+ "groups": [
+  {
+   "id": "r",
+   "label": "repartition(2): FULL shuffle, even sizes (wide)",
+   "members": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "x",
+    "y"
+   ],
+   "color": "red"
+  },
+  {
+   "id": "co",
+   "label": "coalesce(2): merge locally, no full shuffle (narrow)",
+   "members": [
+    "e",
+    "f",
+    "g",
+    "h",
+    "u",
+    "v"
+   ],
+   "color": "green"
+  }
+ ],
+ "ranksep": 110
+}

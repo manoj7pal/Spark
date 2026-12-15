@@ -1,0 +1,42 @@
+{
+ "title": "NameNode Federation (Scalability)",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "n1",
+   "label": "NameNode 1\nnamespace /sales",
+   "color": "purple"
+  },
+  {
+   "id": "n2",
+   "label": "NameNode 2\nnamespace /hr",
+   "color": "purple"
+  },
+  {
+   "id": "n3",
+   "label": "NameNode 3\nnamespace /logs",
+   "color": "purple"
+  },
+  {
+   "id": "p",
+   "label": "Shared pool of DataNodes\nDN1   DN2   DN3   DN4  ...",
+   "color": "orange",
+   "minWidth": 520
+  }
+ ],
+ "edges": [
+  {
+   "from": "n1",
+   "to": "p"
+  },
+  {
+   "from": "n2",
+   "to": "p"
+  },
+  {
+   "from": "n3",
+   "to": "p"
+  }
+ ],
+ "note": "Each NameNode owns PART of the namespace (all active), so metadata is split across machines."
+}

@@ -1,0 +1,45 @@
+{
+ "title": "Lazy transformations build a DAG; an action runs it",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "a",
+   "label": "sc.textFile()\nrdd1",
+   "color": "orange"
+  },
+  {
+   "id": "b",
+   "label": "map()\nrdd2",
+   "color": "green"
+  },
+  {
+   "id": "c",
+   "label": "filter()\nrdd3",
+   "color": "green"
+  },
+  {
+   "id": "d",
+   "label": "collect()\nACTION",
+   "color": "red"
+  }
+ ],
+ "edges": [
+  {
+   "from": "a",
+   "to": "b",
+   "label": "lazy"
+  },
+  {
+   "from": "b",
+   "to": "c",
+   "label": "lazy"
+  },
+  {
+   "from": "c",
+   "to": "d",
+   "label": "triggers ALL"
+  }
+ ],
+ "note": "Transformations only add nodes to the DAG (execution plan). Nothing runs until an ACTION is called.",
+ "nodesep": 40
+}

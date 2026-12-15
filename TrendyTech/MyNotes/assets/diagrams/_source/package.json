@@ -1,0 +1,2 @@
+{ "name": "spark-notes-diagrams", "private": true, "type": "module",
+  "dependencies": { "@dagrejs/dagre": "^1.1.4", "@excalidraw/excalidraw": "0.17.6", "react": "18", "react-dom": "18" } }

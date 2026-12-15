@@ -1,0 +1,107 @@
+{
+ "title": "Normal join vs Broadcast join",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "o",
+   "label": "orders 1 GB\nP1..P9 on DN1-DN4",
+   "color": "orange"
+  },
+  {
+   "id": "c",
+   "label": "customers 200 MB\nP1, P2",
+   "color": "yellow"
+  },
+  {
+   "id": "sh",
+   "label": "SHUFFLE both\nsides over network",
+   "color": "red"
+  },
+  {
+   "id": "j",
+   "label": "join",
+   "color": "red"
+  },
+  {
+   "id": "c2",
+   "label": "small table\ncustomers",
+   "color": "yellow"
+  },
+  {
+   "id": "n1",
+   "label": "DN1: orders P1,P2\n+ customers",
+   "color": "green"
+  },
+  {
+   "id": "n2",
+   "label": "DN2: orders P3,P4\n+ customers",
+   "color": "green"
+  },
+  {
+   "id": "n3",
+   "label": "DN3: orders P5,P6\n+ customers",
+   "color": "green"
+  },
+  {
+   "id": "n4",
+   "label": "DN4: orders P7..P9\n+ customers",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "o",
+   "to": "sh"
+  },
+  {
+   "from": "c",
+   "to": "sh"
+  },
+  {
+   "from": "sh",
+   "to": "j"
+  },
+  {
+   "from": "c2",
+   "to": "n1",
+   "label": "copied once"
+  },
+  {
+   "from": "c2",
+   "to": "n2"
+  },
+  {
+   "from": "c2",
+   "to": "n3"
+  },
+  {
+   "from": "c2",
+   "to": "n4"
+  }
+ ],
+ "groups": [
+  {
+   "id": "nj",
+   "label": "Normal join: wide, new stage",
+   "members": [
+    "o",
+    "c",
+    "sh",
+    "j"
+   ],
+   "color": "red"
+  },
+  {
+   "id": "bj",
+   "label": "Broadcast join: map-side lookup, NO shuffle",
+   "members": [
+    "c2",
+    "n1",
+    "n2",
+    "n3",
+    "n4"
+   ],
+   "color": "green"
+  }
+ ]
+}

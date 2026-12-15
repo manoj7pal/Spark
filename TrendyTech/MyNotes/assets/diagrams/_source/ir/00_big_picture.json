@@ -1,0 +1,110 @@
+{
+ "title": "The Big Picture: Hadoop to Spark",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "p1",
+   "label": "Where do I STORE\nhuge data?",
+   "color": "gray"
+  },
+  {
+   "id": "p2",
+   "label": "How do I PROCESS\nit fast?",
+   "color": "gray"
+  },
+  {
+   "id": "p3",
+   "label": "Who MANAGES\nCPU & RAM?",
+   "color": "gray"
+  },
+  {
+   "id": "h1",
+   "label": "HDFS\ndistributed storage",
+   "color": "orange"
+  },
+  {
+   "id": "h2",
+   "label": "MapReduce\ndistributed compute",
+   "color": "green"
+  },
+  {
+   "id": "h3",
+   "label": "YARN\nresource manager",
+   "color": "purple"
+  },
+  {
+   "id": "m1",
+   "label": "HDFS / S3 /\nADLS / GCS",
+   "color": "orange"
+  },
+  {
+   "id": "m2",
+   "label": "Apache Spark",
+   "color": "green"
+  },
+  {
+   "id": "m3",
+   "label": "YARN / Kubernetes /\nMesos / Standalone",
+   "color": "purple"
+  }
+ ],
+ "edges": [
+  {
+   "from": "p1",
+   "to": "h1"
+  },
+  {
+   "from": "h1",
+   "to": "m1"
+  },
+  {
+   "from": "p2",
+   "to": "h2"
+  },
+  {
+   "from": "h2",
+   "to": "m2",
+   "label": "replaced by"
+  },
+  {
+   "from": "p3",
+   "to": "h3"
+  },
+  {
+   "from": "h3",
+   "to": "m3"
+  }
+ ],
+ "groups": [
+  {
+   "id": "g1",
+   "label": "Problems",
+   "members": [
+    "p1",
+    "p2",
+    "p3"
+   ],
+   "color": "gray"
+  },
+  {
+   "id": "g2",
+   "label": "Hadoop answer",
+   "members": [
+    "h1",
+    "h2",
+    "h3"
+   ],
+   "color": "yellow"
+  },
+  {
+   "id": "g3",
+   "label": "Modern answer",
+   "members": [
+    "m1",
+    "m2",
+    "m3"
+   ],
+   "color": "green"
+  }
+ ]
+}

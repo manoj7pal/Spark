@@ -1,0 +1,54 @@
+{
+ "title": "DataFrame API and Spark SQL are interchangeable",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "df",
+   "label": "DataFrame\norders_df",
+   "color": "blue"
+  },
+  {
+   "id": "tv",
+   "label": "Temp view\n\"orders\"",
+   "color": "yellow"
+  },
+  {
+   "id": "sql",
+   "label": "spark.sql(\n\"select ... from orders\")",
+   "color": "purple"
+  },
+  {
+   "id": "res",
+   "label": "Result =\nanother DataFrame",
+   "color": "blue"
+  },
+  {
+   "id": "tbl",
+   "label": "Spark table",
+   "color": "orange"
+  }
+ ],
+ "edges": [
+  {
+   "from": "df",
+   "to": "tv",
+   "label": "createOrReplaceTempView"
+  },
+  {
+   "from": "tv",
+   "to": "sql"
+  },
+  {
+   "from": "sql",
+   "to": "res",
+   "label": "returns"
+  },
+  {
+   "from": "tbl",
+   "to": "df",
+   "dashed": true,
+   "label": "spark.read.table"
+  }
+ ],
+ "note": "Same Catalyst optimizer, same execution engine, same performance - choose the syntax that reads best."
+}

@@ -1,0 +1,69 @@
+{
+ "title": "Rack Awareness: default replica placement",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "w",
+   "label": "Client writes\nblock B1",
+   "color": "blue"
+  },
+  {
+   "id": "r1a",
+   "label": "Node A\nReplica 1 (writer's node)",
+   "color": "green"
+  },
+  {
+   "id": "r1b",
+   "label": "Node B",
+   "color": "gray"
+  },
+  {
+   "id": "r2a",
+   "label": "Node C\nReplica 2",
+   "color": "green"
+  },
+  {
+   "id": "r2b",
+   "label": "Node D\nReplica 3",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "w",
+   "to": "r1a",
+   "label": "1"
+  },
+  {
+   "from": "r1a",
+   "to": "r2a",
+   "label": "2. one cross-rack copy"
+  },
+  {
+   "from": "r2a",
+   "to": "r2b",
+   "label": "3. same rack, cheap"
+  }
+ ],
+ "groups": [
+  {
+   "id": "rk1",
+   "label": "Rack 1",
+   "members": [
+    "r1a",
+    "r1b"
+   ],
+   "color": "blue"
+  },
+  {
+   "id": "rk2",
+   "label": "Rack 2",
+   "members": [
+    "r2a",
+    "r2b"
+   ],
+   "color": "purple"
+  }
+ ],
+ "note": "Balanced approach: 2 copies on one rack + 1 on another. Survives a whole-rack failure with only ONE cross-rack transfer."
+}

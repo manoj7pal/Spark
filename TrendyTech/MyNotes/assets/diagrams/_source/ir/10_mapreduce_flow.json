@@ -1,0 +1,100 @@
+{
+ "title": "MapReduce: full flow",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "rr",
+   "label": "Record Reader\nblock -> (k,v)",
+   "color": "orange"
+  },
+  {
+   "id": "m",
+   "label": "Mapper",
+   "color": "green"
+  },
+  {
+   "id": "p",
+   "label": "Partitioner\nhash(key) % reducers",
+   "color": "yellow"
+  },
+  {
+   "id": "cb",
+   "label": "Combiner\nlocal mini-reduce",
+   "color": "green"
+  },
+  {
+   "id": "sh",
+   "label": "Shuffle\nmove data over network",
+   "color": "red"
+  },
+  {
+   "id": "st",
+   "label": "Sort\ngroup same keys",
+   "color": "yellow"
+  },
+  {
+   "id": "rd",
+   "label": "Reducer\nfinal aggregation",
+   "color": "blue"
+  },
+  {
+   "id": "o",
+   "label": "HDFS output\n_SUCCESS + part-r-00000",
+   "color": "orange"
+  }
+ ],
+ "edges": [
+  {
+   "from": "rr",
+   "to": "m"
+  },
+  {
+   "from": "m",
+   "to": "p"
+  },
+  {
+   "from": "p",
+   "to": "cb"
+  },
+  {
+   "from": "cb",
+   "to": "sh"
+  },
+  {
+   "from": "sh",
+   "to": "st"
+  },
+  {
+   "from": "st",
+   "to": "rd"
+  },
+  {
+   "from": "rd",
+   "to": "o"
+  }
+ ],
+ "groups": [
+  {
+   "id": "mp",
+   "label": "MAP PHASE (parallel, on each DataNode)",
+   "members": [
+    "rr",
+    "m",
+    "p",
+    "cb"
+   ],
+   "color": "green"
+  },
+  {
+   "id": "rp",
+   "label": "REDUCE PHASE",
+   "members": [
+    "sh",
+    "st",
+    "rd"
+   ],
+   "color": "blue"
+  }
+ ],
+ "note": "Example: map output (hi,1) (hi,1) (hello,1)  ->  after sort: (hi,[1,1]) (hello,[1])  ->  reduce: (hi,2) (hello,1)"
+}

@@ -1,0 +1,49 @@
+{
+ "title": "Stages of a Data Pipeline",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "a",
+   "label": "1. Sources\nDBs, APIs, logs, IoT",
+   "color": "gray"
+  },
+  {
+   "id": "b",
+   "label": "2. Ingestion\nbatch / streaming",
+   "color": "yellow"
+  },
+  {
+   "id": "c",
+   "label": "3. Storage\nData Lake / DWH",
+   "color": "orange"
+  },
+  {
+   "id": "d",
+   "label": "4. Processing\nSpark, dbt, SQL",
+   "color": "green"
+  },
+  {
+   "id": "e",
+   "label": "5. Serving\nBI, ML, APIs",
+   "color": "blue"
+  }
+ ],
+ "edges": [
+  {
+   "from": "a",
+   "to": "b"
+  },
+  {
+   "from": "b",
+   "to": "c"
+  },
+  {
+   "from": "c",
+   "to": "d"
+  },
+  {
+   "from": "d",
+   "to": "e"
+  }
+ ]
+}

@@ -1,0 +1,76 @@
+{
+ "title": "Checkpointing: FsImage + Edit Logs",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "nn",
+   "label": "Active\nNameNode",
+   "color": "purple"
+  },
+  {
+   "id": "ed",
+   "label": "Edit Logs\n(every change, like a WAL)",
+   "color": "yellow"
+  },
+  {
+   "id": "fs",
+   "label": "FsImage\n(snapshot)",
+   "color": "orange"
+  },
+  {
+   "id": "snn",
+   "label": "Secondary / Standby NN\nMERGE = checkpointing",
+   "color": "green"
+  },
+  {
+   "id": "nfs",
+   "label": "NEW FsImage\n(latest state)",
+   "color": "orange"
+  },
+  {
+   "id": "fl",
+   "label": "Old Edit Logs\nflushed",
+   "color": "gray"
+  }
+ ],
+ "edges": [
+  {
+   "from": "nn",
+   "to": "ed",
+   "label": "1. writes changes"
+  },
+  {
+   "from": "ed",
+   "to": "snn",
+   "label": "2. fetch"
+  },
+  {
+   "from": "fs",
+   "to": "snn",
+   "label": "2. fetch"
+  },
+  {
+   "from": "snn",
+   "to": "nfs",
+   "label": "3. upload"
+  },
+  {
+   "from": "snn",
+   "to": "fl",
+   "dashed": true,
+   "label": "4."
+  }
+ ],
+ "groups": [
+  {
+   "id": "sh",
+   "label": "Shared storage",
+   "members": [
+    "ed",
+    "fs"
+   ],
+   "color": "yellow"
+  }
+ ],
+ "note": "Default period: every 1 hour OR after 1 million transactions (whichever comes first)."
+}

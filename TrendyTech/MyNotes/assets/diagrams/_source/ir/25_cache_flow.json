@@ -1,0 +1,43 @@
+{
+ "title": "Why cache? Reuse across actions",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "a",
+   "label": "rdd1\n(from HDFS)",
+   "color": "orange"
+  },
+  {
+   "id": "b",
+   "label": "rdd2 = expensive\nmap / filter\n.cache()",
+   "color": "yellow"
+  },
+  {
+   "id": "c",
+   "label": "Action 1: count()\ncomputes rdd2 AND stores it",
+   "color": "blue"
+  },
+  {
+   "id": "d",
+   "label": "Action 2: take(5)\nreads rdd2 from cache: FAST",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "a",
+   "to": "b"
+  },
+  {
+   "from": "b",
+   "to": "c",
+   "label": "1st time"
+  },
+  {
+   "from": "b",
+   "to": "d",
+   "label": "reuse"
+  }
+ ],
+ "note": "Without cache, every action re-runs the DAG from the beginning (only shuffle files are reused automatically)."
+}

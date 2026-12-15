@@ -1,0 +1,90 @@
+{
+ "title": "Spark on YARN: Client mode, step by step",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "cl",
+   "label": "Client machine\nspark-shell / notebook\nSparkSession + DRIVER",
+   "color": "blue"
+  },
+  {
+   "id": "rm",
+   "label": "YARN\nResource Manager",
+   "color": "purple"
+  },
+  {
+   "id": "am",
+   "label": "Application Master\n(container on a Node Manager)",
+   "color": "yellow"
+  },
+  {
+   "id": "e1",
+   "label": "Executor 1\n(container)",
+   "color": "green"
+  },
+  {
+   "id": "e2",
+   "label": "Executor 2\n(container)",
+   "color": "green"
+  },
+  {
+   "id": "e3",
+   "label": "Executor n\n(container)",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "cl",
+   "to": "rm",
+   "label": "1-2. submit job"
+  },
+  {
+   "from": "rm",
+   "to": "am",
+   "label": "3. launch AM"
+  },
+  {
+   "from": "am",
+   "to": "rm",
+   "dashed": true,
+   "label": "4. negotiate containers"
+  },
+  {
+   "from": "am",
+   "to": "e1",
+   "label": "5-6. launch executors"
+  },
+  {
+   "from": "am",
+   "to": "e2"
+  },
+  {
+   "from": "am",
+   "to": "e3"
+  },
+  {
+   "from": "cl",
+   "to": "e1",
+   "both": true,
+   "color": "purple",
+   "dashed": true,
+   "label": "7. Driver <-> Executors\ntalk DIRECTLY"
+  }
+ ],
+ "groups": [
+  {
+   "id": "y",
+   "label": "YARN cluster",
+   "members": [
+    "rm",
+    "am",
+    "e1",
+    "e2",
+    "e3"
+   ],
+   "color": "purple"
+  }
+ ],
+ "note": "Cluster mode differs in ONE way: the Driver runs inside the Application Master instead of on the client."
+}

@@ -1,0 +1,77 @@
+{
+ "title": "Where does the Driver live? Client vs Cluster mode",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "cd",
+   "label": "Driver",
+   "color": "purple"
+  },
+  {
+   "id": "ce1",
+   "label": "Executor",
+   "color": "green"
+  },
+  {
+   "id": "ce2",
+   "label": "Executor",
+   "color": "green"
+  },
+  {
+   "id": "kd",
+   "label": "Driver\n(inside YARN App Master)",
+   "color": "purple"
+  },
+  {
+   "id": "ke1",
+   "label": "Executor",
+   "color": "green"
+  },
+  {
+   "id": "ke2",
+   "label": "Executor",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "cd",
+   "to": "ce1"
+  },
+  {
+   "from": "cd",
+   "to": "ce2"
+  },
+  {
+   "from": "kd",
+   "to": "ke1"
+  },
+  {
+   "from": "kd",
+   "to": "ke2"
+  }
+ ],
+ "groups": [
+  {
+   "id": "cm",
+   "label": "Client mode (dev / notebooks)",
+   "members": [
+    "cd",
+    "ce1",
+    "ce2"
+   ],
+   "color": "blue"
+  },
+  {
+   "id": "cl",
+   "label": "Cluster mode (production)",
+   "members": [
+    "kd",
+    "ke1",
+    "ke2"
+   ],
+   "color": "green"
+  }
+ ],
+ "note": "Client mode: Driver on your gateway/edge machine.  Cluster mode: Driver on the cluster.  Executors ALWAYS run on the cluster.\nLocal mode: Driver + executors in one JVM on one machine (no cluster)."
+}

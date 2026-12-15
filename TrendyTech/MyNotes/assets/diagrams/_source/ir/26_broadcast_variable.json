@@ -1,0 +1,54 @@
+{
+ "title": "Broadcast variable: read-only copy per executor",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "d",
+   "label": "Driver\nbc = sc.broadcast(b)",
+   "color": "purple"
+  },
+  {
+   "id": "w1",
+   "label": "Executor 1\n[b] tasks 1..n",
+   "color": "green"
+  },
+  {
+   "id": "w2",
+   "label": "Executor 2\n[b] tasks 1..n",
+   "color": "green"
+  },
+  {
+   "id": "w3",
+   "label": "Executor 3\n[b] tasks 1..n",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "d",
+   "to": "w1",
+   "label": "sent once"
+  },
+  {
+   "from": "d",
+   "to": "w2"
+  },
+  {
+   "from": "d",
+   "to": "w3"
+  }
+ ],
+ "groups": [
+  {
+   "id": "c",
+   "label": "Worker nodes",
+   "members": [
+    "w1",
+    "w2",
+    "w3"
+   ],
+   "color": "green"
+  }
+ ],
+ "note": "Read it with bc.value  (a property, not a method)."
+}

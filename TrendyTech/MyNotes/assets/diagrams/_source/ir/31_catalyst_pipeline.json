@@ -1,0 +1,81 @@
+{
+ "title": "How a DataFrame / SQL query is executed (Catalyst)",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "code",
+   "label": "DataFrame code / SQL query",
+   "color": "blue"
+  },
+  {
+   "id": "ul",
+   "label": "Unresolved logical plan",
+   "color": "gray"
+  },
+  {
+   "id": "cat",
+   "label": "Catalog\n(table & column names)",
+   "color": "purple"
+  },
+  {
+   "id": "rl",
+   "label": "Resolved logical plan",
+   "color": "gray"
+  },
+  {
+   "id": "ol",
+   "label": "Optimized logical plan\n(predicate push-down,\ncolumn pruning, ...)",
+   "color": "green"
+  },
+  {
+   "id": "pp",
+   "label": "Physical plans",
+   "color": "gray"
+  },
+  {
+   "id": "cm",
+   "label": "Cost model picks\nthe best plan",
+   "color": "yellow"
+  },
+  {
+   "id": "rdd",
+   "label": "RDD code runs on\nexecutors (Tungsten)",
+   "color": "orange"
+  }
+ ],
+ "edges": [
+  {
+   "from": "code",
+   "to": "ul"
+  },
+  {
+   "from": "ul",
+   "to": "rl",
+   "label": "analysis"
+  },
+  {
+   "from": "cat",
+   "to": "rl",
+   "dashed": true
+  },
+  {
+   "from": "rl",
+   "to": "ol",
+   "label": "Catalyst\noptimizer"
+  },
+  {
+   "from": "ol",
+   "to": "pp"
+  },
+  {
+   "from": "pp",
+   "to": "cm"
+  },
+  {
+   "from": "cm",
+   "to": "rdd",
+   "label": "code generation"
+  }
+ ],
+ "note": "RDD lambdas skip all of this - Spark cannot look inside them, so it runs them exactly as written."
+}

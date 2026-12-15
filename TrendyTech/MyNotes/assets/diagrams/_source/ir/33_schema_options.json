@@ -1,0 +1,62 @@
+{
+ "title": "Three ways a DataFrame gets its schema",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "src",
+   "label": "Input file",
+   "color": "orange"
+  },
+  {
+   "id": "inf",
+   "label": "1. inferSchema = true\nSpark scans data and guesses",
+   "color": "red"
+  },
+  {
+   "id": "imp",
+   "label": "2. Implicit\nschema stored in the file\n(Parquet, ORC, Avro)",
+   "color": "green"
+  },
+  {
+   "id": "exp",
+   "label": "3. Explicit\nyou define it:\nStructType or DDL string",
+   "color": "green"
+  },
+  {
+   "id": "df",
+   "label": "DataFrame\nwith schema",
+   "color": "blue"
+  }
+ ],
+ "edges": [
+  {
+   "from": "src",
+   "to": "inf"
+  },
+  {
+   "from": "src",
+   "to": "imp"
+  },
+  {
+   "from": "src",
+   "to": "exp"
+  },
+  {
+   "from": "inf",
+   "to": "df",
+   "color": "red",
+   "label": "extra job,\nmay guess wrong"
+  },
+  {
+   "from": "imp",
+   "to": "df",
+   "label": "free"
+  },
+  {
+   "from": "exp",
+   "to": "df",
+   "label": "fast + reliable"
+  }
+ ],
+ "note": "Production rule: use Parquet/ORC (implicit) or an explicit schema. Avoid inferSchema."
+}

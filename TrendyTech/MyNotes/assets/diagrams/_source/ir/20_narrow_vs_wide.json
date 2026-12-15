@@ -1,0 +1,127 @@
+{
+ "title": "Narrow vs Wide transformations",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "a1",
+   "label": "P1",
+   "color": "gray"
+  },
+  {
+   "id": "a2",
+   "label": "P2",
+   "color": "gray"
+  },
+  {
+   "id": "a3",
+   "label": "P3",
+   "color": "gray"
+  },
+  {
+   "id": "b1",
+   "label": "P1'",
+   "color": "green"
+  },
+  {
+   "id": "b2",
+   "label": "P2'",
+   "color": "green"
+  },
+  {
+   "id": "b3",
+   "label": "P3'",
+   "color": "green"
+  },
+  {
+   "id": "c1",
+   "label": "P1",
+   "color": "gray"
+  },
+  {
+   "id": "c2",
+   "label": "P2",
+   "color": "gray"
+  },
+  {
+   "id": "c3",
+   "label": "P3",
+   "color": "gray"
+  },
+  {
+   "id": "d1",
+   "label": "P1'",
+   "color": "red"
+  },
+  {
+   "id": "d2",
+   "label": "P2'",
+   "color": "red"
+  }
+ ],
+ "edges": [
+  {
+   "from": "a1",
+   "to": "b1"
+  },
+  {
+   "from": "a2",
+   "to": "b2"
+  },
+  {
+   "from": "a3",
+   "to": "b3"
+  },
+  {
+   "from": "c1",
+   "to": "d1"
+  },
+  {
+   "from": "c1",
+   "to": "d2"
+  },
+  {
+   "from": "c2",
+   "to": "d1"
+  },
+  {
+   "from": "c2",
+   "to": "d2"
+  },
+  {
+   "from": "c3",
+   "to": "d1"
+  },
+  {
+   "from": "c3",
+   "to": "d2"
+  }
+ ],
+ "groups": [
+  {
+   "id": "n",
+   "label": "NARROW: no shuffle (map, filter, flatMap)",
+   "members": [
+    "a1",
+    "a2",
+    "a3",
+    "b1",
+    "b2",
+    "b3"
+   ],
+   "color": "green"
+  },
+  {
+   "id": "w",
+   "label": "WIDE: SHUFFLE (reduceByKey, groupByKey, join)",
+   "members": [
+    "c1",
+    "c2",
+    "c3",
+    "d1",
+    "d2"
+   ],
+   "color": "red"
+  }
+ ],
+ "ranksep": 110
+}

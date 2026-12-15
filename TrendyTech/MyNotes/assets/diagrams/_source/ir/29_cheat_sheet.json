@@ -1,0 +1,138 @@
+{
+ "title": "One-page summary",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "a1",
+   "label": "Blocks 128 MB,\nreplication 3",
+   "color": "orange"
+  },
+  {
+   "id": "a2",
+   "label": "NN = metadata,\nDN = data",
+   "color": "orange"
+  },
+  {
+   "id": "a3",
+   "label": "FsImage + EditLogs\n-> checkpointing",
+   "color": "orange"
+  },
+  {
+   "id": "a4",
+   "label": "HA = JournalNode quorum\nScale = Federation",
+   "color": "orange"
+  },
+  {
+   "id": "b1",
+   "label": "RM = scheduling",
+   "color": "purple"
+  },
+  {
+   "id": "b2",
+   "label": "AM = monitoring\n(1 per app)",
+   "color": "purple"
+  },
+  {
+   "id": "b3",
+   "label": "NM = execution\n(containers)",
+   "color": "purple"
+  },
+  {
+   "id": "c1",
+   "label": "Driver + Executors",
+   "color": "green"
+  },
+  {
+   "id": "c2",
+   "label": "RDD = DIIR\nlazy transformations,\nactions",
+   "color": "green"
+  },
+  {
+   "id": "c3",
+   "label": "Jobs = actions\nStages = wide + 1\nTasks = partitions",
+   "color": "green"
+  },
+  {
+   "id": "c4",
+   "label": "cache / persist\nbroadcast / accumulator",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "a1",
+   "to": "a2",
+   "hidden": true
+  },
+  {
+   "from": "a2",
+   "to": "a3",
+   "hidden": true
+  },
+  {
+   "from": "a3",
+   "to": "a4",
+   "hidden": true
+  },
+  {
+   "from": "b1",
+   "to": "b2",
+   "hidden": true
+  },
+  {
+   "from": "b2",
+   "to": "b3",
+   "hidden": true
+  },
+  {
+   "from": "c1",
+   "to": "c2",
+   "hidden": true
+  },
+  {
+   "from": "c2",
+   "to": "c3",
+   "hidden": true
+  },
+  {
+   "from": "c3",
+   "to": "c4",
+   "hidden": true
+  }
+ ],
+ "groups": [
+  {
+   "id": "h",
+   "label": "HDFS (storage)",
+   "members": [
+    "a1",
+    "a2",
+    "a3",
+    "a4"
+   ],
+   "color": "orange"
+  },
+  {
+   "id": "y",
+   "label": "YARN (resources)",
+   "members": [
+    "b1",
+    "b2",
+    "b3"
+   ],
+   "color": "purple"
+  },
+  {
+   "id": "s",
+   "label": "Spark (compute)",
+   "members": [
+    "c1",
+    "c2",
+    "c3",
+    "c4"
+   ],
+   "color": "green"
+  }
+ ],
+ "ranksep": 18
+}

@@ -1,0 +1,50 @@
+{
+ "title": "Accumulator: executors ADD, driver READS",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "e1",
+   "label": "Executor 1\ncount += 1",
+   "color": "green"
+  },
+  {
+   "id": "e2",
+   "label": "Executor 2\ncount += 2",
+   "color": "green"
+  },
+  {
+   "id": "e3",
+   "label": "Executor 3\ncount += 1",
+   "color": "green"
+  },
+  {
+   "id": "e4",
+   "label": "Executor 4\ncount += 0",
+   "color": "green"
+  },
+  {
+   "id": "a",
+   "label": "Driver\nACCUMULATOR\ncount = 4",
+   "color": "purple"
+  }
+ ],
+ "edges": [
+  {
+   "from": "e1",
+   "to": "a"
+  },
+  {
+   "from": "e2",
+   "to": "a"
+  },
+  {
+   "from": "e3",
+   "to": "a"
+  },
+  {
+   "from": "e4",
+   "to": "a"
+  }
+ ],
+ "note": "Update accumulators inside ACTIONS (e.g. foreach) - in transformations, retried tasks can double-count."
+}

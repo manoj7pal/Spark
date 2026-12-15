@@ -1,0 +1,145 @@
+{
+ "title": "Disk I/O: MapReduce chain vs Spark",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "d1",
+   "label": "HDFS",
+   "color": "orange"
+  },
+  {
+   "id": "j1",
+   "label": "MR job 1",
+   "color": "green"
+  },
+  {
+   "id": "d2",
+   "label": "HDFS",
+   "color": "orange"
+  },
+  {
+   "id": "j2",
+   "label": "MR job 2",
+   "color": "green"
+  },
+  {
+   "id": "d3",
+   "label": "HDFS",
+   "color": "orange"
+  },
+  {
+   "id": "j3",
+   "label": "MR job n",
+   "color": "green"
+  },
+  {
+   "id": "d4",
+   "label": "HDFS",
+   "color": "orange"
+  },
+  {
+   "id": "s1",
+   "label": "HDFS",
+   "color": "orange"
+  },
+  {
+   "id": "r1",
+   "label": "RDD1\n(in RAM)",
+   "color": "blue"
+  },
+  {
+   "id": "r2",
+   "label": "RDD2\n(in RAM)",
+   "color": "blue"
+  },
+  {
+   "id": "r3",
+   "label": "RDD3\n(in RAM)",
+   "color": "blue"
+  },
+  {
+   "id": "s2",
+   "label": "HDFS",
+   "color": "orange"
+  }
+ ],
+ "edges": [
+  {
+   "from": "d1",
+   "to": "j1",
+   "label": "read"
+  },
+  {
+   "from": "j1",
+   "to": "d2",
+   "label": "write"
+  },
+  {
+   "from": "d2",
+   "to": "j2",
+   "label": "read"
+  },
+  {
+   "from": "j2",
+   "to": "d3",
+   "label": "write"
+  },
+  {
+   "from": "d3",
+   "to": "j3",
+   "label": "read"
+  },
+  {
+   "from": "j3",
+   "to": "d4",
+   "label": "write"
+  },
+  {
+   "from": "s1",
+   "to": "r1",
+   "label": "read once"
+  },
+  {
+   "from": "r1",
+   "to": "r2"
+  },
+  {
+   "from": "r2",
+   "to": "r3"
+  },
+  {
+   "from": "r3",
+   "to": "s2",
+   "label": "write once"
+  }
+ ],
+ "groups": [
+  {
+   "id": "mr",
+   "label": "MapReduce: 2n disk I/Os",
+   "members": [
+    "d1",
+    "j1",
+    "d2",
+    "j2",
+    "d3",
+    "j3",
+    "d4"
+   ],
+   "color": "red"
+  },
+  {
+   "id": "sp",
+   "label": "Spark: ~2 disk I/Os",
+   "members": [
+    "s1",
+    "r1",
+    "r2",
+    "r3",
+    "s2"
+   ],
+   "color": "green"
+  }
+ ],
+ "nodesep": 170
+}

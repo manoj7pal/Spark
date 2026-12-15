@@ -1,0 +1,54 @@
+{
+ "title": "Spark application: Driver + Executors",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "d",
+   "label": "DRIVER (master)\nanalyze code, build DAG,\nsplit into tasks,\nschedule + monitor",
+   "color": "purple"
+  },
+  {
+   "id": "e1",
+   "label": "Executor 1\nruns tasks,\ncaches partitions",
+   "color": "green"
+  },
+  {
+   "id": "e2",
+   "label": "Executor 2",
+   "color": "green"
+  },
+  {
+   "id": "e3",
+   "label": "Executor n",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "d",
+   "to": "e1",
+   "label": "tasks"
+  },
+  {
+   "from": "d",
+   "to": "e2"
+  },
+  {
+   "from": "d",
+   "to": "e3"
+  }
+ ],
+ "groups": [
+  {
+   "id": "c",
+   "label": "Cluster (worker nodes)",
+   "members": [
+    "e1",
+    "e2",
+    "e3"
+   ],
+   "color": "green"
+  }
+ ],
+ "note": "One Driver + a bunch of Executors per application."
+}

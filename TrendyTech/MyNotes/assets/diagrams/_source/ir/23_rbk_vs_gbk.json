@@ -1,0 +1,96 @@
+{
+ "title": "reduceByKey vs groupByKey",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "r1",
+   "label": "Node 1\n(a,1) (a,1) (b,1)",
+   "color": "gray"
+  },
+  {
+   "id": "r1c",
+   "label": "local combine\n(a,2) (b,1)",
+   "color": "green"
+  },
+  {
+   "id": "r2",
+   "label": "Node 2\n(a,1) (b,1) (b,1)",
+   "color": "gray"
+  },
+  {
+   "id": "r2c",
+   "label": "local combine\n(a,1) (b,2)",
+   "color": "green"
+  },
+  {
+   "id": "rs",
+   "label": "shuffle 4 records\n-> (a,3) (b,3)",
+   "color": "green"
+  },
+  {
+   "id": "g1",
+   "label": "Node 1\n(a,1) (a,1) (b,1)",
+   "color": "gray"
+  },
+  {
+   "id": "g2",
+   "label": "Node 2\n(a,1) (b,1) (b,1)",
+   "color": "gray"
+  },
+  {
+   "id": "gs",
+   "label": "shuffle ALL 6 records\n-> (a,[1,1,1]) (b,[1,1,1])",
+   "color": "red"
+  }
+ ],
+ "edges": [
+  {
+   "from": "r1",
+   "to": "r1c"
+  },
+  {
+   "from": "r2",
+   "to": "r2c"
+  },
+  {
+   "from": "r1c",
+   "to": "rs"
+  },
+  {
+   "from": "r2c",
+   "to": "rs"
+  },
+  {
+   "from": "g1",
+   "to": "gs"
+  },
+  {
+   "from": "g2",
+   "to": "gs"
+  }
+ ],
+ "groups": [
+  {
+   "id": "rb",
+   "label": "reduceByKey: combine BEFORE shuffle (prefer)",
+   "members": [
+    "r1",
+    "r1c",
+    "r2",
+    "r2c",
+    "rs"
+   ],
+   "color": "green"
+  },
+  {
+   "id": "gb",
+   "label": "groupByKey: shuffle EVERYTHING (OOM risk)",
+   "members": [
+    "g1",
+    "g2",
+    "gs"
+   ],
+   "color": "red"
+  }
+ ]
+}

@@ -1,0 +1,79 @@
+{
+ "title": "Sizing executors on one node (16 cores, 64 GB)",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "t",
+   "label": "16 executors\n1 core + 4 GB each",
+   "color": "red"
+  },
+  {
+   "id": "tp",
+   "label": "No multithreading,\n16 broadcast copies per node",
+   "color": "gray"
+  },
+  {
+   "id": "f",
+   "label": "1 executor\n16 cores + 64 GB",
+   "color": "red"
+  },
+  {
+   "id": "fp",
+   "label": "Poor HDFS throughput (>5 cores),\nlong GC pauses (huge heap)",
+   "color": "gray"
+  },
+  {
+   "id": "b",
+   "label": "3 executors\n5 cores + ~19 GB each",
+   "color": "green"
+  },
+  {
+   "id": "bp",
+   "label": "Multithreading + good HDFS\nthroughput + manageable GC",
+   "color": "gray"
+  }
+ ],
+ "edges": [
+  {
+   "from": "t",
+   "to": "tp"
+  },
+  {
+   "from": "f",
+   "to": "fp"
+  },
+  {
+   "from": "b",
+   "to": "bp"
+  }
+ ],
+ "groups": [
+  {
+   "id": "tg",
+   "label": "Thin (tiny) executors",
+   "members": [
+    "t",
+    "tp"
+   ],
+   "color": "red"
+  },
+  {
+   "id": "fg",
+   "label": "Fat executors",
+   "members": [
+    "f",
+    "fp"
+   ],
+   "color": "red"
+  },
+  {
+   "id": "bg",
+   "label": "Balanced (recommended)",
+   "members": [
+    "b",
+    "bp"
+   ],
+   "color": "green"
+  }
+ ]
+}

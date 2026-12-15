@@ -1,0 +1,83 @@
+{
+ "title": "NameNode High Availability: Quorum Journal Nodes",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "ann",
+   "label": "Active NN",
+   "color": "purple"
+  },
+  {
+   "id": "j1",
+   "label": "JournalNode 1",
+   "color": "yellow"
+  },
+  {
+   "id": "j2",
+   "label": "JournalNode 2",
+   "color": "yellow"
+  },
+  {
+   "id": "j3",
+   "label": "JournalNode 3",
+   "color": "yellow"
+  },
+  {
+   "id": "sbn",
+   "label": "Standby NN\nreads edits, stays in sync,\ndoes checkpointing",
+   "color": "green"
+  },
+  {
+   "id": "zk",
+   "label": "ZooKeeper\ndetects failure",
+   "color": "gray"
+  }
+ ],
+ "edges": [
+  {
+   "from": "ann",
+   "to": "j1",
+   "label": "writes edits"
+  },
+  {
+   "from": "ann",
+   "to": "j2"
+  },
+  {
+   "from": "ann",
+   "to": "j3"
+  },
+  {
+   "from": "j1",
+   "to": "sbn"
+  },
+  {
+   "from": "j2",
+   "to": "sbn",
+   "label": "reads edits"
+  },
+  {
+   "from": "j3",
+   "to": "sbn"
+  },
+  {
+   "from": "zk",
+   "to": "sbn",
+   "dashed": true,
+   "label": "auto failover"
+  }
+ ],
+ "groups": [
+  {
+   "id": "q",
+   "label": "Quorum (odd number)",
+   "members": [
+    "j1",
+    "j2",
+    "j3"
+   ],
+   "color": "yellow"
+  }
+ ],
+ "note": "An edit is committed when a MAJORITY of Journal Nodes confirm it.\nDataNodes send heartbeats to BOTH NameNodes. Only ONE NameNode is active at a time."
+}

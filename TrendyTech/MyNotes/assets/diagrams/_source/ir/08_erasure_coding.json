@@ -1,0 +1,67 @@
+{
+ "title": "Replication vs Erasure Coding (Hadoop 3)",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "rd",
+   "label": "6 data blocks",
+   "color": "orange"
+  },
+  {
+   "id": "rr",
+   "label": "x3 replicas\n= 18 blocks stored\noverhead 200%",
+   "color": "red"
+  },
+  {
+   "id": "ed",
+   "label": "6 data blocks",
+   "color": "orange"
+  },
+  {
+   "id": "ep",
+   "label": "+ 3 parity blocks\n= 9 blocks stored\noverhead 50%",
+   "color": "green"
+  },
+  {
+   "id": "er",
+   "label": "survives loss of\nany 3 blocks",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "rd",
+   "to": "rr"
+  },
+  {
+   "from": "ed",
+   "to": "ep",
+   "label": "RS-6-3"
+  },
+  {
+   "from": "ep",
+   "to": "er"
+  }
+ ],
+ "groups": [
+  {
+   "id": "a",
+   "label": "Replication (hot data)",
+   "members": [
+    "rd",
+    "rr"
+   ],
+   "color": "red"
+  },
+  {
+   "id": "b",
+   "label": "Erasure Coding (cold data)",
+   "members": [
+    "ed",
+    "ep",
+    "er"
+   ],
+   "color": "green"
+  }
+ ]
+}

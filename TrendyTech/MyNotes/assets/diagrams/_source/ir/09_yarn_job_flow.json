@@ -1,0 +1,87 @@
+{
+ "title": "How a job runs on YARN (Hadoop v2)",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "c",
+   "label": "Client",
+   "color": "blue"
+  },
+  {
+   "id": "rm",
+   "label": "Resource Manager\n(scheduling)",
+   "color": "purple"
+  },
+  {
+   "id": "am",
+   "label": "Application Master\n(monitoring, 1 per app)",
+   "color": "green"
+  },
+  {
+   "id": "t1",
+   "label": "Task 1",
+   "color": "yellow"
+  },
+  {
+   "id": "t2",
+   "label": "Task 2",
+   "color": "yellow"
+  },
+  {
+   "id": "tn",
+   "label": "Task n",
+   "color": "yellow"
+  }
+ ],
+ "edges": [
+  {
+   "from": "c",
+   "to": "rm",
+   "label": "1. run app"
+  },
+  {
+   "from": "rm",
+   "to": "am",
+   "label": "2. start AM\nin a container"
+  },
+  {
+   "from": "am",
+   "to": "rm",
+   "label": "3. negotiate\nresources"
+  },
+  {
+   "from": "am",
+   "to": "t1",
+   "label": "4. launch tasks"
+  },
+  {
+   "from": "am",
+   "to": "t2"
+  },
+  {
+   "from": "am",
+   "to": "tn"
+  }
+ ],
+ "groups": [
+  {
+   "id": "nm1",
+   "label": "Node Manager 1 (container)",
+   "members": [
+    "am"
+   ],
+   "color": "green"
+  },
+  {
+   "id": "nm2",
+   "label": "Node Managers 2..n (containers)",
+   "members": [
+    "t1",
+    "t2",
+    "tn"
+   ],
+   "color": "yellow"
+  }
+ ],
+ "note": "Container = a bundle of memory + CPU.  v1: 1 JobTracker for ALL jobs.  v2: RM schedules, 1 AM per job monitors, NMs execute."
+}

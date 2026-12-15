@@ -1,0 +1,63 @@
+{
+ "title": "Spark API layers",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "sql",
+   "label": "Spark SQL /\nDataFrames",
+   "color": "blue"
+  },
+  {
+   "id": "ss",
+   "label": "Structured\nStreaming",
+   "color": "blue"
+  },
+  {
+   "id": "ml",
+   "label": "MLlib",
+   "color": "blue"
+  },
+  {
+   "id": "gx",
+   "label": "GraphX",
+   "color": "blue"
+  },
+  {
+   "id": "core",
+   "label": "Spark Core API = RDDs\n(hardest, most flexible)",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "sql",
+   "to": "core",
+   "label": "compiles to"
+  },
+  {
+   "from": "ss",
+   "to": "core"
+  },
+  {
+   "from": "ml",
+   "to": "core"
+  },
+  {
+   "from": "gx",
+   "to": "core"
+  }
+ ],
+ "groups": [
+  {
+   "id": "hi",
+   "label": "Higher-level (structured) APIs: easier, less flexible",
+   "members": [
+    "sql",
+    "ss",
+    "ml",
+    "gx"
+   ],
+   "color": "blue"
+  }
+ ]
+}

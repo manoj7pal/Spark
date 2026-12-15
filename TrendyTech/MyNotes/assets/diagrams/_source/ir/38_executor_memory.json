@@ -1,0 +1,80 @@
+{
+ "title": "What one executor container holds (on YARN)",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "res",
+   "label": "Reserved memory\n300 MB",
+   "color": "gray"
+  },
+  {
+   "id": "uni",
+   "label": "Unified memory\nspark.memory.fraction = 0.6\nexecution + storage (cache)",
+   "color": "blue"
+  },
+  {
+   "id": "usr",
+   "label": "User memory\n(your objects, UDF data)",
+   "color": "gray"
+  },
+  {
+   "id": "ovh",
+   "label": "Memory overhead\nspark.executor.memoryOverhead\nJVM internals, Python workers,\nnative buffers",
+   "color": "yellow"
+  },
+  {
+   "id": "off",
+   "label": "Off-heap memory\nspark.memory.offHeap.size\n(only if enabled)",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "res",
+   "to": "uni",
+   "hidden": true
+  },
+  {
+   "from": "uni",
+   "to": "usr",
+   "hidden": true
+  },
+  {
+   "from": "ovh",
+   "to": "off",
+   "hidden": true
+  }
+ ],
+ "groups": [
+  {
+   "id": "heap",
+   "label": "JVM heap = spark.executor.memory (GC-managed)",
+   "members": [
+    "res",
+    "uni",
+    "usr"
+   ],
+   "color": "blue"
+  },
+  {
+   "id": "non",
+   "label": "Outside the heap (no GC)",
+   "members": [
+    "ovh",
+    "off"
+   ],
+   "color": "yellow"
+  },
+  {
+   "id": "ct",
+   "label": "One executor container",
+   "members": [
+    "heap",
+    "non"
+   ],
+   "color": "gray"
+  }
+ ],
+ "note": "Container size = executor.memory + memoryOverhead (+ offHeap.size if enabled)",
+ "ranksep": 14
+}

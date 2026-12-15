@@ -1,0 +1,33 @@
+{
+ "title": "Spark is a plug-and-play compute engine",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "s",
+   "label": "Apache Spark\n(compute engine only)",
+   "color": "green"
+  },
+  {
+   "id": "st",
+   "label": "1. Storage\nLocal FS, HDFS, S3,\nADLS Gen2, GCS",
+   "color": "orange"
+  },
+  {
+   "id": "rm",
+   "label": "2. Resource Manager\nYARN, Kubernetes,\nMesos, Standalone",
+   "color": "purple"
+  }
+ ],
+ "edges": [
+  {
+   "from": "s",
+   "to": "st",
+   "label": "needs"
+  },
+  {
+   "from": "s",
+   "to": "rm",
+   "label": "needs"
+  }
+ ]
+}

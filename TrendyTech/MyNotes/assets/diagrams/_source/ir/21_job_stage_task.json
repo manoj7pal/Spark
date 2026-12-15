@@ -1,0 +1,95 @@
+{
+ "title": "Job -> Stage -> Task",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "app",
+   "label": "Application",
+   "color": "purple"
+  },
+  {
+   "id": "j1",
+   "label": "Job 1\n(one per ACTION)",
+   "color": "blue"
+  },
+  {
+   "id": "j2",
+   "label": "Job 2",
+   "color": "blue"
+  },
+  {
+   "id": "s1",
+   "label": "Stage 1\n(cut at shuffles)",
+   "color": "yellow"
+  },
+  {
+   "id": "s2",
+   "label": "Stage 2",
+   "color": "yellow"
+  },
+  {
+   "id": "t1",
+   "label": "Task\n(1 per partition)",
+   "color": "green"
+  },
+  {
+   "id": "t2",
+   "label": "Task",
+   "color": "green"
+  },
+  {
+   "id": "t3",
+   "label": "Task",
+   "color": "green"
+  },
+  {
+   "id": "t4",
+   "label": "Task",
+   "color": "green"
+  },
+  {
+   "id": "t5",
+   "label": "Task",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "app",
+   "to": "j1"
+  },
+  {
+   "from": "app",
+   "to": "j2"
+  },
+  {
+   "from": "j1",
+   "to": "s1"
+  },
+  {
+   "from": "j1",
+   "to": "s2"
+  },
+  {
+   "from": "s1",
+   "to": "t1"
+  },
+  {
+   "from": "s1",
+   "to": "t2"
+  },
+  {
+   "from": "s1",
+   "to": "t3"
+  },
+  {
+   "from": "s2",
+   "to": "t4"
+  },
+  {
+   "from": "s2",
+   "to": "t5"
+  }
+ ],
+ "note": "Jobs = no. of actions     Stages = no. of wide transformations + 1     Tasks = no. of partitions (per stage)"
+}

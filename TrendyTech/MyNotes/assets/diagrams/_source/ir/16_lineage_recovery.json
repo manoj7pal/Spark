@@ -1,0 +1,61 @@
+{
+ "title": "Resilience: lineage + immutability",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "f",
+   "label": "HDFS file",
+   "color": "orange"
+  },
+  {
+   "id": "r1",
+   "label": "rdd1\ntextFile",
+   "color": "blue"
+  },
+  {
+   "id": "r2",
+   "label": "rdd2\nmap",
+   "color": "blue"
+  },
+  {
+   "id": "r3",
+   "label": "rdd3\nfilter",
+   "color": "blue"
+  },
+  {
+   "id": "x",
+   "label": "Partition P3 lost\n(node died)",
+   "color": "red"
+  },
+  {
+   "id": "rc",
+   "label": "Recompute ONLY P3:\nread block 3 -> map -> filter",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "f",
+   "to": "r1"
+  },
+  {
+   "from": "r1",
+   "to": "r2"
+  },
+  {
+   "from": "r2",
+   "to": "r3"
+  },
+  {
+   "from": "r3",
+   "to": "x",
+   "dashed": true
+  },
+  {
+   "from": "x",
+   "to": "rc",
+   "label": "replay lineage"
+  }
+ ],
+ "note": "HDFS = fault tolerance by REPLICATION (copies).  Spark = fault tolerance by RECOMPUTATION (lineage)."
+}

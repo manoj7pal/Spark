@@ -1,0 +1,80 @@
+{
+ "title": "Managed vs External tables",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "mm",
+   "label": "Metadata\n(metastore)",
+   "color": "purple"
+  },
+  {
+   "id": "md",
+   "label": "Data files in\nwarehouse/<db>.db/<table>",
+   "color": "orange"
+  },
+  {
+   "id": "mx",
+   "label": "DROP TABLE:\nmetadata + DATA deleted",
+   "color": "red"
+  },
+  {
+   "id": "em",
+   "label": "Metadata\n(metastore)",
+   "color": "purple"
+  },
+  {
+   "id": "ed",
+   "label": "Data files at your\nLOCATION '/path'",
+   "color": "orange"
+  },
+  {
+   "id": "ex",
+   "label": "DROP TABLE:\nonly metadata deleted,\ndata stays",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "mm",
+   "to": "mx",
+   "dashed": true
+  },
+  {
+   "from": "md",
+   "to": "mx",
+   "dashed": true
+  },
+  {
+   "from": "em",
+   "to": "ex",
+   "dashed": true
+  },
+  {
+   "from": "ed",
+   "to": "ex",
+   "hidden": true
+  }
+ ],
+ "groups": [
+  {
+   "id": "m",
+   "label": "Managed: Spark owns data + metadata",
+   "members": [
+    "mm",
+    "md",
+    "mx"
+   ],
+   "color": "red"
+  },
+  {
+   "id": "e",
+   "label": "External: Spark owns metadata only",
+   "members": [
+    "em",
+    "ed",
+    "ex"
+   ],
+   "color": "green"
+  }
+ ]
+}

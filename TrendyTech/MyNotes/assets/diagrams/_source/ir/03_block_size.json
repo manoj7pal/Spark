@@ -1,0 +1,67 @@
+{
+ "title": "Block Size Trade-off: why 128 MB?",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "s",
+   "label": "Block size\ntoo SMALL",
+   "color": "red"
+  },
+  {
+   "id": "s1",
+   "label": "Many blocks",
+   "color": "gray"
+  },
+  {
+   "id": "s2",
+   "label": "Huge metadata\nNameNode overburdened",
+   "color": "red"
+  },
+  {
+   "id": "l",
+   "label": "Block size\ntoo LARGE",
+   "color": "red"
+  },
+  {
+   "id": "l1",
+   "label": "Few blocks",
+   "color": "gray"
+  },
+  {
+   "id": "l2",
+   "label": "Little parallelism\ncluster under-utilized",
+   "color": "red"
+  },
+  {
+   "id": "b",
+   "label": "Balance point\n= 128 MB",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "s",
+   "to": "s1"
+  },
+  {
+   "from": "s1",
+   "to": "s2"
+  },
+  {
+   "from": "l",
+   "to": "l1"
+  },
+  {
+   "from": "l1",
+   "to": "l2"
+  },
+  {
+   "from": "s2",
+   "to": "b"
+  },
+  {
+   "from": "l2",
+   "to": "b"
+  }
+ ]
+}
