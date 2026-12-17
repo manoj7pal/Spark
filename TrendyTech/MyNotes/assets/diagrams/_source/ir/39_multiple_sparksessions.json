@@ -1,0 +1,76 @@
+{
+ "title": "Multiple SparkSessions share ONE SparkContext",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "s1",
+   "label": "SparkSession 1\nspark = builder.getOrCreate()\n\nown: SQL conf, temp views,\ntemp UDFs, current database",
+   "color": "blue"
+  },
+  {
+   "id": "s2",
+   "label": "SparkSession 2\nspark2 = spark.newSession()\n\nown: SQL conf, temp views,\ntemp UDFs, current database",
+   "color": "teal"
+  },
+  {
+   "id": "sc",
+   "label": "SparkContext\n(one per driver JVM)",
+   "color": "purple"
+  },
+  {
+   "id": "sh",
+   "label": "Shared state\nmetastore / catalog, cached data,\nglobal_temp database",
+   "color": "yellow"
+  },
+  {
+   "id": "ex",
+   "label": "Executors on worker nodes\n(shared by all sessions)",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "s1",
+   "to": "sc",
+   "label": "uses"
+  },
+  {
+   "from": "s2",
+   "to": "sc",
+   "label": "uses"
+  },
+  {
+   "from": "sc",
+   "to": "sh",
+   "dashed": true,
+   "label": "shares"
+  },
+  {
+   "from": "sc",
+   "to": "ex",
+   "label": "runs tasks on"
+  }
+ ],
+ "groups": [
+  {
+   "id": "drv",
+   "label": "Driver: one Spark application",
+   "members": [
+    "s1",
+    "s2",
+    "sc",
+    "sh"
+   ],
+   "color": "purple"
+  },
+  {
+   "id": "cl",
+   "label": "Cluster",
+   "members": [
+    "ex"
+   ],
+   "color": "green"
+  }
+ ],
+ "note": "getOrCreate() returns the SAME session; newSession() creates a new one on the same SparkContext.\nspark.stop() stops the SparkContext for ALL sessions."
+}

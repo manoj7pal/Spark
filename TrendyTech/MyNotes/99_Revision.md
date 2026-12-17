@@ -50,6 +50,10 @@ Quick revision before an interview or exam. Every row links back to the section 
 9. **Explicit schema** or Parquet; never `inferSchema` in production.
 10. Fully qualify tables (`db.table`); use **external** tables for shared data.
 11. Size executors at **~5 cores**; leave room for OS + memory overhead.
+12. Pick the **read mode** deliberately: FAILFAST for critical data, PERMISSIVE + `_corrupt_record` to audit.
+13. Load ambiguous dates as **string**, convert with `to_date(col, "MM-dd-yyyy")`; check for nulls after.
+14. Dedupe on keys with `dropDuplicates([...])`; use `row_number()` when a specific row must survive.
+15. Share within an app with a **cached global temp view**; across apps with a **table**.
 
 ### Debugging toolbox
 
@@ -75,12 +79,15 @@ Quick revision before an interview or exam. Every row links back to the section 
 | Spark rearranges RDD steps = predicate push-down | RDD: **pipelining**. Push-down = **DataFrame Catalyst** feature | [RDD Fundamentals](01_Spark_Core.md#2-rdd-fundamentals-lazy-evaluation-dag--lineage) |
 | Not enough memory → caching skipped | Only partitions that **don't fit** are skipped and recomputed | [Caching](01_Spark_Core.md#7-caching--persistence) |
 | `a.value(id)` for broadcast | `bc.value[id]`; `.value` is a property | [Shared Variables](01_Spark_Core.md#8-shared-variables-broadcast--accumulators) |
-| `spark.read` and `inferSchema` are actions | Reading is lazy, but schema discovery **launches jobs** at read time | [Reading data](02_Spark_SQL_and_DataFrames.md#4-reading-data--defining-schemas) |
+| `spark.read` and `inferSchema` are actions | Reading is lazy, but schema discovery **launches jobs** at read time | [Reading data](02_Spark_SQL_and_DataFrames.md#5-reading-data--defining-schemas) |
 | Datasets are slow because of the Java serializer | Datasets use **Encoders**; the cost is deserializing rows for **typed lambdas** | [RDD vs DF vs DS](02_Spark_SQL_and_DataFrames.md#2-rdd-vs-dataframe-vs-dataset) |
-| Global temp views are visible across applications | Visible across **sessions in the same application** (`global_temp`) | [DF ↔ SQL](02_Spark_SQL_and_DataFrames.md#6-dataframes--spark-sql) |
-| Update/Delete don't work in open-source Spark | True for plain tables; **Delta Lake / Iceberg** enable them, in OSS too | [Spark tables](02_Spark_SQL_and_DataFrames.md#7-spark-tables-databases-managed--external-tables) |
+| Global temp views are visible across applications | Visible across **sessions in the same application** (`global_temp`) | [DF ↔ SQL](02_Spark_SQL_and_DataFrames.md#7-dataframes--spark-sql) |
+| Update/Delete don't work in open-source Spark | True for plain tables; **Delta Lake / Iceberg** enable them, in OSS too | [Spark tables](02_Spark_SQL_and_DataFrames.md#8-spark-tables-databases-managed--external-tables) |
 | Overhead = off-heap memory; total = executor.memory + offHeap | **Overhead ≠ off-heap**. Container = memory + overhead (+ off-heap if enabled) | [Executor memory](03_Performance_Tuning.md#3-executor-memory-overhead--off-heap) |
 | Overhead = max(384 MB, 7%) | Current default is **10%** | [Executor sizing](03_Performance_Tuning.md#2-executor-sizing-thin-fat--balanced) |
+| `spark.read()` returns a DataFrame | `spark.read` returns a **DataFrameReader**; `.load()` / `.csv()` return the DataFrame | [Creating DataFrames](02_Spark_SQL_and_DataFrames.md#4-creating-dataframes-every-method-and-when-to-use-it) |
+| Without `enableHiveSupport()`, metadata is in memory "for that session" | In-memory catalog lives for the **application** (shared by its sessions) | [SparkSession](02_Spark_SQL_and_DataFrames.md#34-why-sparksession-when-sparkcontext-already-existed) |
+| Date format `mm-dd-yyyy` | `mm` = minutes; month is **`MM`** → `MM-dd-yyyy` | [Dates](02_Spark_SQL_and_DataFrames.md#58-handling-dates) |
 
 [⬆ Back to contents](#contents)
 
@@ -202,6 +209,43 @@ Managed: Spark owns data + metadata; DROP deletes the data. External: Spark owns
 `df.count()` is an action (returns a number). `df.groupBy(...).count()` is a transformation (returns a DataFrame).
 </details>
 
+### Week 6: Creating DataFrames, schemas & transformations
+
+<details><summary><b>What are the ways to create a DataFrame?</b></summary>
+
+`spark.read…load()` (files), `spark.table()` / `spark.sql()` (catalog), `spark.range()` (generated ids), `spark.createDataFrame(list or pandas, schema)`, and from an RDD with `createDataFrame(rdd, schema)` or `rdd.toDF(schema)`.
+</details>
+
+<details><summary><b>Explain the three read modes.</b></summary>
+
+PERMISSIVE (default): keep rows, bad fields become null. DROPMALFORMED: drop bad rows. FAILFAST: throw on the first bad row (at the first action, since reading is lazy). They apply only to file sources.
+</details>
+
+<details><summary><b>How do you handle a date column in MM-dd-yyyy format?</b></summary>
+
+Set `.option("dateFormat", "MM-dd-yyyy")` on the reader, or load it as a string and use `to_date(col, "MM-dd-yyyy")`. Remember `MM` = month, `mm` = minutes; parse failures return null.
+</details>
+
+<details><summary><b>select vs selectExpr?</b></summary>
+
+`select` takes column names or Column objects (wrap SQL in `expr()`); `selectExpr` takes SQL expression strings directly. Same optimizer and performance.
+</details>
+
+<details><summary><b>distinct vs dropDuplicates?</b></summary>
+
+`distinct()` compares all columns; `dropDuplicates(["cols"])` dedupes on a subset and keeps all columns. Both shuffle; which duplicate survives is arbitrary.
+</details>
+
+<details><summary><b>Do multiple SparkSessions share a SparkContext?</b></summary>
+
+Yes. One SparkContext per application; sessions share executors, metastore, cache and global temp views, but have their own SQL conf, temp views, temp UDFs and current database. `getOrCreate()` returns the existing session; `newSession()` creates a new one.
+</details>
+
+<details><summary><b>Why use a global temp view if managed tables exist?</b></summary>
+
+It shares lightweight, temporary results across sessions of one application with no data written, no metastore and automatic cleanup. A table is for data that must persist or be shared across applications. A view re-runs its lineage on each query (cache it); a table serves precomputed files.
+</details>
+
 ### Performance Tuning
 
 <details><summary><b>Size executors for 10 nodes × 16 cores × 64 GB.</b></summary>
@@ -239,31 +283,39 @@ Overhead (always on, max(384 MB, 10%)) covers JVM internals and Python workers. 
 | **DAG** | Directed Acyclic Graph: Spark's execution plan | [02](01_Spark_Core.md#2-rdd-fundamentals-lazy-evaluation-dag--lineage) |
 | **Data locality** | Running computation where the data is stored | [MR](00_Foundations.md#4-mapreduce--and-why-it-was-replaced) |
 | **DataFrame** | Distributed table of rows with a schema; = Dataset[Row] | [SQL §2](02_Spark_SQL_and_DataFrames.md#2-rdd-vs-dataframe-vs-dataset) |
+| **DataFrameReader** | Builder returned by `spark.read`; `.load()` produces the DataFrame | [SQL §5](02_Spark_SQL_and_DataFrames.md#5-reading-data--defining-schemas) |
 | **Dataset** | Strongly typed structured collection (Scala/Java) | [SQL §2](02_Spark_SQL_and_DataFrames.md#2-rdd-vs-dataframe-vs-dataset) |
 | **Driver** | Process that plans, schedules and monitors a Spark app | [03](01_Spark_Core.md#3-spark-architecture--spark-on-yarn) |
+| **dropDuplicates** | Removes duplicate rows, optionally on a subset of columns | [SQL §6](02_Spark_SQL_and_DataFrames.md#6-working-with-dataframes) |
 | **Edge / Gateway node** | Secure, client-facing entry point to the cluster | [HDFS](00_Foundations.md#2-hdfs--distributed-storage) |
 | **Executor** | Process on a worker that runs tasks and caches data; private to one app | [03](01_Spark_Core.md#3-spark-architecture--spark-on-yarn) |
-| **External (unmanaged) table** | Table whose data lives at a user LOCATION; DROP keeps data | [SQL §7](02_Spark_SQL_and_DataFrames.md#7-spark-tables-databases-managed--external-tables) |
+| **expr / selectExpr** | Use SQL expression strings as columns / in a projection | [SQL §6](02_Spark_SQL_and_DataFrames.md#6-working-with-dataframes) |
+| **External (unmanaged) table** | Table whose data lives at a user LOCATION; DROP keeps data | [SQL §7](02_Spark_SQL_and_DataFrames.md#8-spark-tables-databases-managed--external-tables) |
 | **Federation** | Several NameNodes, each owning part of the namespace | [HDFS](00_Foundations.md#2-hdfs--distributed-storage) |
+| **Global temp view** | Application-scoped view in the `global_temp` database | [SQL §7](02_Spark_SQL_and_DataFrames.md#7-dataframes--spark-sql) |
 | **Lineage** | Chain of transformations that produced an RDD | [02](01_Spark_Core.md#2-rdd-fundamentals-lazy-evaluation-dag--lineage) |
-| **Managed table** | Table whose data + metadata Spark owns; DROP deletes data | [SQL §7](02_Spark_SQL_and_DataFrames.md#7-spark-tables-databases-managed--external-tables) |
+| **Managed table** | Table whose data + metadata Spark owns; DROP deletes data | [SQL §7](02_Spark_SQL_and_DataFrames.md#8-spark-tables-databases-managed--external-tables) |
 | **Memory overhead** | Non-heap memory per executor (JVM internals, Python workers) | [Tuning §3](03_Performance_Tuning.md#3-executor-memory-overhead--off-heap) |
-| **Metastore** | Catalog database holding table metadata (e.g. Hive metastore) | [SQL §7](02_Spark_SQL_and_DataFrames.md#7-spark-tables-databases-managed--external-tables) |
+| **Metastore** | Catalog database holding table metadata (e.g. Hive metastore) | [SQL §7](02_Spark_SQL_and_DataFrames.md#8-spark-tables-databases-managed--external-tables) |
 | **Narrow / wide dependency** | Each output partition needs one / many input partitions | [04](01_Spark_Core.md#4-execution-narrowwide-jobs-stages--tasks) |
 | **Off-heap memory** | Spark-managed memory outside the JVM heap; no GC | [Tuning §3](03_Performance_Tuning.md#3-executor-memory-overhead--off-heap) |
 | **Pair RDD** | RDD of (key, value) tuples | [05](01_Spark_Core.md#5-key-rdd-operations--pair-rdds) |
-| **Parquet** | Columnar, compressed file format with embedded schema | [SQL §4](02_Spark_SQL_and_DataFrames.md#4-reading-data--defining-schemas) |
+| **Parquet** | Columnar, compressed file format with embedded schema | [SQL §4](02_Spark_SQL_and_DataFrames.md#5-reading-data--defining-schemas) |
 | **Partition** | A chunk of an RDD processed by one task | [06](01_Spark_Core.md#6-partitioning-parallelism-repartition--coalesce) |
 | **Partitioner** | Decides which partition a key goes to (Hash / Range / custom) | [06](01_Spark_Core.md#6-partitioning-parallelism-repartition--coalesce) |
 | **Pipelining** | Running several narrow transformations in one pass per record | [04](01_Spark_Core.md#4-execution-narrowwide-jobs-stages--tasks) |
+| **Read modes** | PERMISSIVE / DROPMALFORMED / FAILFAST handling of bad records | [SQL §5](02_Spark_SQL_and_DataFrames.md#5-reading-data--defining-schemas) |
 | **Resource Manager (RM)** | YARN master that schedules cluster resources | [YARN](00_Foundations.md#3-yarn--resource-management) |
+| **samplingRatio** | Fraction of rows used for schema inference | [SQL §5](02_Spark_SQL_and_DataFrames.md#5-reading-data--defining-schemas) |
 | **Shuffle** | Redistributing data across the network between stages | [04](01_Spark_Core.md#4-execution-narrowwide-jobs-stages--tasks) |
+| **spark.range** | Generates a one-column (`id`) DataFrame of numbers | [SQL §4](02_Spark_SQL_and_DataFrames.md#4-creating-dataframes-every-method-and-when-to-use-it) |
 | **SparkSession** | Unified entry point (DataFrames, SQL, Hive, RDDs via sparkContext) | [SQL §3](02_Spark_SQL_and_DataFrames.md#3-sparksession--sparkconf) |
 | **Speculative execution** | Running a backup copy of a slow task; the first to finish wins | [HDFS](00_Foundations.md#2-hdfs--distributed-storage) |
 | **Stage** | Group of tasks that runs without a shuffle | [04](01_Spark_Core.md#4-execution-narrowwide-jobs-stages--tasks) |
-| **StructType / StructField** | Classes used to define an explicit schema | [SQL §4](02_Spark_SQL_and_DataFrames.md#4-reading-data--defining-schemas) |
+| **Struct (nested) column** | A column containing named sub-fields, e.g. `fullname.firstname` | [SQL §5](02_Spark_SQL_and_DataFrames.md#5-reading-data--defining-schemas) |
+| **StructType / StructField** | Classes used to define an explicit schema | [SQL §4](02_Spark_SQL_and_DataFrames.md#5-reading-data--defining-schemas) |
 | **Task** | Smallest unit of work: one partition in one stage | [04](01_Spark_Core.md#4-execution-narrowwide-jobs-stages--tasks) |
-| **Temp view** | Session-scoped name for a DataFrame, queryable with SQL | [SQL §6](02_Spark_SQL_and_DataFrames.md#6-dataframes--spark-sql) |
+| **Temp view** | Session-scoped name for a DataFrame, queryable with SQL | [SQL §6](02_Spark_SQL_and_DataFrames.md#7-dataframes--spark-sql) |
 | **Transformation** | Lazy operation that returns a new RDD | [02](01_Spark_Core.md#2-rdd-fundamentals-lazy-evaluation-dag--lineage) |
 | **Tungsten** | Spark's execution engine: binary memory format + code generation | [SQL §1](02_Spark_SQL_and_DataFrames.md#1-higher-level-apis-why-structure-matters) |
 | **Uber mode** | Small MR job runs inside the AM's own container | [YARN](00_Foundations.md#3-yarn--resource-management) |

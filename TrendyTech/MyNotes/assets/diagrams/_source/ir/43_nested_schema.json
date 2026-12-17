@@ -1,0 +1,73 @@
+{
+ "title": "Nested schema: a struct column",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "json",
+   "label": "JSON record\n{\"customer_id\": 1,\n \"fullname\": {\"firstname\": \"sumit\",\n              \"lastname\": \"mittal\"},\n \"city\": \"bangalore\"}",
+   "color": "orange"
+  },
+  {
+   "id": "cid",
+   "label": "customer_id: long",
+   "color": "blue"
+  },
+  {
+   "id": "fn",
+   "label": "fullname: struct",
+   "color": "purple"
+  },
+  {
+   "id": "f1",
+   "label": "firstname: string",
+   "color": "blue"
+  },
+  {
+   "id": "f2",
+   "label": "lastname: string",
+   "color": "blue"
+  },
+  {
+   "id": "city",
+   "label": "city: string",
+   "color": "blue"
+  }
+ ],
+ "edges": [
+  {
+   "from": "json",
+   "to": "cid"
+  },
+  {
+   "from": "json",
+   "to": "fn"
+  },
+  {
+   "from": "json",
+   "to": "city"
+  },
+  {
+   "from": "fn",
+   "to": "f1"
+  },
+  {
+   "from": "fn",
+   "to": "f2"
+  }
+ ],
+ "groups": [
+  {
+   "id": "sc",
+   "label": "DataFrame schema",
+   "members": [
+    "cid",
+    "fn",
+    "f1",
+    "f2",
+    "city"
+   ],
+   "color": "blue"
+  }
+ ],
+ "note": "DDL:  customer_id long, fullname struct<firstname:string, lastname:string>, city string\nAccess nested fields with dot notation:  df.select(\"fullname.firstname\")"
+}

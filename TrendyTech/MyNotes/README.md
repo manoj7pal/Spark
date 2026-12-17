@@ -14,7 +14,7 @@
 |---|---|---|---|
 | [**00 · Foundations**](00_Foundations.md) | 1 Big Data & DE basics · 2 HDFS · 3 YARN · 4 MapReduce | 1–3 | Ch 15 (cluster managers) |
 | [**01 · Spark Core**](01_Spark_Core.md) | 1 Introduction · 2 RDD fundamentals · 3 Architecture & YARN · 4 Jobs, stages & tasks · 5 RDD operations · 6 Partitioning · 7 Caching · 8 Shared variables | 3–4 | Ch 1–2, 12–15, 19 |
-| [**02 · Spark SQL & DataFrames**](02_Spark_SQL_and_DataFrames.md) | 1 Why structure matters · 2 RDD vs DataFrame vs Dataset · 3 SparkSession & SparkConf · 4 Reading data & schemas · 5 Working with DataFrames · 6 DataFrames ↔ Spark SQL · 7 Spark tables (managed vs external) | 5 | Ch 4–5, 9–11 |
+| [**02 · Spark SQL & DataFrames**](02_Spark_SQL_and_DataFrames.md) | 1 Why structure matters · 2 RDD vs DataFrame vs Dataset · 3 SparkSession, SparkConf & multiple sessions · 4 Creating DataFrames · 5 Reading data & schemas (nested, dates, read modes) · 6 Working with DataFrames (columns, select vs selectExpr, duplicates) · 7 DataFrames ↔ Spark SQL (global temp views) · 8 Spark tables (managed vs external) | 5–6 | Ch 4–6, 9–12 |
 | [**03 · Performance Tuning**](03_Performance_Tuning.md) | 1 Two levels of optimization · 2 Executor sizing (thin / fat / balanced) · 3 Executor memory & off-heap | 5 → *(more coming)* | Ch 15–17, 19 |
 | **04 · Structured Streaming** | *later* | | Ch 20–23 |
 | [**99 · Revision**](99_Revision.md) | 1 Cheat sheet + "my notes vs reality" · 2 Interview questions · 3 Glossary | all | |

@@ -292,6 +292,8 @@ sc.setLogLevel("ERROR")               # WARN (default) · INFO · ERROR · FATAL
 
 **Executors always run on the cluster**; only the driver moves.
 
+> 💡 **Week 6 recap:** the course also calls client mode **interactive** and cluster mode **non-interactive**. In client mode the application depends on the client/gateway machine: **if that machine or your session goes down, the application dies with it**. In cluster mode the code is packaged and submitted with `spark-submit --deploy-mode cluster`, so it keeps running independently, which is why production jobs use cluster mode.
+
 > 📘 **Book insight (Ch 15):** in client mode the driver is far from the executors, and **every task result and scheduling message crosses the network** between your machine and the cluster. Another reason production jobs run in cluster mode.
 
 > 🎤 **Interview explanation:** The deploy mode decides **where the driver runs**. In **client mode** it runs on the machine that submitted the job (an edge node or notebook), which suits development because you see output directly. In **cluster mode** it runs inside the **YARN Application Master**, which is what production uses. Executors always run on the cluster; **local mode** runs everything in one JVM for testing.

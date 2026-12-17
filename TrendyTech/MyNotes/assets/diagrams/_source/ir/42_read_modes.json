@@ -1,0 +1,41 @@
+{
+ "title": "Read modes: what happens to a malformed record",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "in",
+   "label": "Input row:  5, 2013-07-25, abc, CLOSED\n(cust_id should be a number)",
+   "color": "orange"
+  },
+  {
+   "id": "p",
+   "label": "PERMISSIVE (default)\nkeep the row, bad field = null\n5 | 2013-07-25 | null | CLOSED",
+   "color": "green"
+  },
+  {
+   "id": "d",
+   "label": "DROPMALFORMED\ndrop the whole row,\ncontinue with good rows",
+   "color": "yellow"
+  },
+  {
+   "id": "f",
+   "label": "FAILFAST\nthrow an exception,\njob fails immediately",
+   "color": "red"
+  }
+ ],
+ "edges": [
+  {
+   "from": "in",
+   "to": "p"
+  },
+  {
+   "from": "in",
+   "to": "d"
+  },
+  {
+   "from": "in",
+   "to": "f"
+  }
+ ],
+ "note": "Choose by business need: keep everything and clean later, silently skip bad rows, or stop on bad data."
+}

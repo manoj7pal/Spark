@@ -1,0 +1,98 @@
+{
+ "title": "Temp view vs Global temp view across sessions",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "df",
+   "label": "orders_df\n(in Session 1)",
+   "color": "blue"
+  },
+  {
+   "id": "tv",
+   "label": "Temp view: orders_tv\ncreateOrReplaceTempView",
+   "color": "yellow"
+  },
+  {
+   "id": "gv",
+   "label": "Global temp view: orders_gv\ncreateOrReplaceGlobalTempView\nstored in database global_temp",
+   "color": "green"
+  },
+  {
+   "id": "q1",
+   "label": "Session 1:\nselect * from orders_tv   OK",
+   "color": "blue"
+  },
+  {
+   "id": "q2",
+   "label": "Session 2:\nselect * from orders_tv\nERROR: table not found",
+   "color": "red"
+  },
+  {
+   "id": "q3",
+   "label": "Session 2:\nselect * from global_temp.orders_gv   OK",
+   "color": "teal"
+  },
+  {
+   "id": "q4",
+   "label": "Session 2:\nselect * from orders_gv\nERROR: needs global_temp. prefix",
+   "color": "red"
+  }
+ ],
+ "edges": [
+  {
+   "from": "df",
+   "to": "tv"
+  },
+  {
+   "from": "df",
+   "to": "gv"
+  },
+  {
+   "from": "tv",
+   "to": "q1",
+   "label": "visible"
+  },
+  {
+   "from": "tv",
+   "to": "q2",
+   "dashed": true,
+   "color": "red",
+   "label": "invisible"
+  },
+  {
+   "from": "gv",
+   "to": "q3",
+   "label": "visible"
+  },
+  {
+   "from": "gv",
+   "to": "q4",
+   "dashed": true,
+   "color": "red",
+   "label": "no prefix"
+  }
+ ],
+ "groups": [
+  {
+   "id": "ss",
+   "label": "Session-scoped",
+   "members": [
+    "tv",
+    "q1",
+    "q2"
+   ],
+   "color": "yellow"
+  },
+  {
+   "id": "ap",
+   "label": "Application-scoped",
+   "members": [
+    "gv",
+    "q3",
+    "q4"
+   ],
+   "color": "green"
+  }
+ ],
+ "note": "Both are dropped when the Spark APPLICATION stops. To share across applications, save a table."
+}

@@ -1,0 +1,65 @@
+{
+ "title": "Ways to create a DataFrame",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "files",
+   "label": "Files in storage\nCSV, JSON, Parquet, ORC",
+   "color": "orange"
+  },
+  {
+   "id": "tbl",
+   "label": "Existing table / view",
+   "color": "orange"
+  },
+  {
+   "id": "rng",
+   "label": "A number range",
+   "color": "gray"
+  },
+  {
+   "id": "lst",
+   "label": "Local Python list\n(on the driver)",
+   "color": "gray"
+  },
+  {
+   "id": "rdd",
+   "label": "Existing RDD",
+   "color": "purple"
+  },
+  {
+   "id": "df",
+   "label": "DataFrame",
+   "color": "blue"
+  }
+ ],
+ "edges": [
+  {
+   "from": "files",
+   "to": "df",
+   "label": "spark.read...load()"
+  },
+  {
+   "from": "tbl",
+   "to": "df",
+   "label": "spark.table() / spark.sql()"
+  },
+  {
+   "from": "rng",
+   "to": "df",
+   "label": "spark.range()"
+  },
+  {
+   "from": "lst",
+   "to": "df",
+   "label": "spark.createDataFrame(list, schema)"
+  },
+  {
+   "from": "rdd",
+   "to": "df",
+   "label": "createDataFrame(rdd, schema)\nor rdd.toDF(schema)"
+  }
+ ],
+ "note": "Every route returns a DataFrame. spark.read alone returns a DataFrameReader, not a DataFrame.",
+ "nodesep": 28
+}

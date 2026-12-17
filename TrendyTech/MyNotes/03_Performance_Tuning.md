@@ -24,7 +24,7 @@ Make the job do **less work**:
 - `reduceByKey` instead of `groupByKey`; filter early, shuffle late ([Spark Core §4](01_Spark_Core.md#4-execution-narrowwide-jobs-stages--tasks)).
 - **Cache** data reused by several actions ([Spark Core §7](01_Spark_Core.md#7-caching--persistence)).
 - **Broadcast** small tables in joins ([Spark Core §8.2](01_Spark_Core.md#82-broadcast-join-map-side-join-)).
-- Columnar formats (Parquet) and explicit schemas ([02 · §4](02_Spark_SQL_and_DataFrames.md#4-reading-data--defining-schemas)).
+- Columnar formats (Parquet) and explicit schemas ([02 · §4](02_Spark_SQL_and_DataFrames.md#5-reading-data--defining-schemas)).
 
 > 🎤 **Interview explanation:** Code-level optimization is about reducing the work Spark has to do: using DataFrames so Catalyst can optimize, avoiding unnecessary shuffles (filter early, reduceByKey over groupByKey), caching data that's reused, broadcasting small join tables, and storing data in a columnar format like Parquet.
 
