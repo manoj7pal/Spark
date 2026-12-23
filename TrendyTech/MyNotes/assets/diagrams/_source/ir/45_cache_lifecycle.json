@@ -1,0 +1,50 @@
+{
+ "title": "DataFrame cache is lazy and partial",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "a",
+   "label": "df2 = df.cache()\n\nnothing stored yet\n(only marked)",
+   "color": "gray"
+  },
+  {
+   "id": "b",
+   "label": "df2.head()\n\nneeds 1 partition\n-> 1 of 9 cached",
+   "color": "yellow"
+  },
+  {
+   "id": "c",
+   "label": "df2.count()\n\nneeds all partitions\n-> 9 of 9 cached\n(slower: also stores)",
+   "color": "orange"
+  },
+  {
+   "id": "d",
+   "label": "df2.count() again\n\nInMemoryTableScan\nPROCESS_LOCAL, fast",
+   "color": "green"
+  },
+  {
+   "id": "e",
+   "label": "df2.unpersist()\n\ncache freed",
+   "color": "gray"
+  }
+ ],
+ "edges": [
+  {
+   "from": "a",
+   "to": "b"
+  },
+  {
+   "from": "b",
+   "to": "c"
+  },
+  {
+   "from": "c",
+   "to": "d"
+  },
+  {
+   "from": "d",
+   "to": "e"
+  }
+ ],
+ "note": "orders_1gb.csv: 1.1 GB = 9 partitions. Watch the Storage tab: 'Fraction cached' grows as actions touch partitions."
+}

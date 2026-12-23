@@ -1,0 +1,75 @@
+{
+ "title": "The Spark catalog: metadata, never data",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "api",
+   "label": "spark.catalog API\nlistTables, tableExists,\ncacheTable, refreshTable",
+   "color": "gray"
+  },
+  {
+   "id": "an",
+   "label": "Catalyst analyzer\nresolves table & column names\n(bad name -> AnalysisException)",
+   "color": "gray"
+  },
+  {
+   "id": "gt",
+   "label": "global_temp\nglobal temp views\nall sessions, app lifetime",
+   "color": "blue"
+  },
+  {
+   "id": "db",
+   "label": "Databases\nmanaged & external tables,\nviews, functions\n(persistent)",
+   "color": "purple"
+  },
+  {
+   "id": "tv",
+   "label": "Temp views\none SparkSession\nnever persisted",
+   "color": "teal"
+  },
+  {
+   "id": "ms",
+   "label": "Metastore database\nHive metastore / AWS Glue\n(with enableHiveSupport)",
+   "color": "purple"
+  },
+  {
+   "id": "fs",
+   "label": "Data files\nHDFS / S3 at the table LOCATION\n(NOT in the catalog)",
+   "color": "orange"
+  }
+ ],
+ "edges": [
+  {
+   "from": "api",
+   "to": "db"
+  },
+  {
+   "from": "an",
+   "to": "db"
+  },
+  {
+   "from": "db",
+   "to": "ms",
+   "label": "stored in"
+  },
+  {
+   "from": "db",
+   "to": "fs",
+   "label": "LOCATION points to",
+   "dashed": true
+  }
+ ],
+ "groups": [
+  {
+   "id": "cat",
+   "label": "Spark catalog (spark_catalog)",
+   "members": [
+    "db",
+    "gt",
+    "tv"
+   ],
+   "color": "purple"
+  }
+ ],
+ "note": "spark.sql.catalogImplementation = hive (persistent) or in-memory (lost when the application stops)."
+}

@@ -1,0 +1,32 @@
+{
+ "title": "Pivot: long to wide",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "l",
+   "label": "LONG (groupBy loglevel, month)\nloglevel | month    | count\nINFO     | January  | n1\nINFO     | February | n2\nERROR    | January  | n3\n... 60 rows",
+   "color": "gray"
+  },
+  {
+   "id": "op",
+   "label": "groupBy('loglevel')\n.pivot('month', month_list)\n.count()",
+   "color": "purple"
+  },
+  {
+   "id": "w",
+   "label": "WIDE\nloglevel | January | February | ...\nINFO     | n1      | n2       | ...\nERROR    | n3      | ...      | ...\n5 rows x 12 month columns",
+   "color": "teal"
+  }
+ ],
+ "edges": [
+  {
+   "from": "l",
+   "to": "op"
+  },
+  {
+   "from": "op",
+   "to": "w"
+  }
+ ],
+ "note": "Passing month_list skips the extra job that finds distinct values and fixes the column order.\nA misspelled value (e.g. 'Jan') becomes an all-null column."
+}

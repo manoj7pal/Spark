@@ -36,6 +36,10 @@ Quick revision before an interview or exam. Every row links back to the section 
 | Memory overhead | max(384 MB, 10% of executor memory); course uses 7% |
 | Total executors | nodes × executors per node − 1 (YARN AM) |
 | Unified memory | (heap − 300 MB) × 0.6 |
+| "Storage Memory" in the Executors tab (1 GB executor) | ≈ (910 − 300) MiB × 0.6 ≈ **366 MiB** = the whole unified pool |
+| DataFrame shuffle partitions | **200** by default (`spark.sql.shuffle.partitions`); AQE may coalesce |
+| `distinct().count()` on 9 partitions | 9 → 200 → 1 tasks |
+| Window frame for a running total | `rowsBetween(Window.unboundedPreceding, Window.currentRow)` |
 
 ### Best practices ⭐
 
@@ -54,6 +58,11 @@ Quick revision before an interview or exam. Every row links back to the section 
 13. Load ambiguous dates as **string**, convert with `to_date(col, "MM-dd-yyyy")`; check for nulls after.
 14. Dedupe on keys with `dropDuplicates([...])`; use `row_number()` when a specific row must survive.
 15. Share within an app with a **cached global temp view**; across apps with a **table**.
+16. Assign the cached DataFrame to a variable (`cached_df = df...cache()`) and **build later queries on it**, so the cache is always matched.
+17. After files change outside Spark, run **`REFRESH TABLE`**; never delete table folders by hand (stale metastore entries).
+18. Import functions as `from pyspark.sql import functions as F` so `F.sum` / `F.max` never clash with Python built-ins.
+19. **State the window frame explicitly** (`rowsBetween`) for running totals; use `row_number()` + filter for top-N and latest-per-key.
+20. Pass the value list to **`pivot(col, values)`**: no extra distinct-values job and a fixed column order.
 
 ### Debugging toolbox
 
@@ -66,6 +75,10 @@ Quick revision before an interview or exam. Every row links back to the section 
 | Check partitions | `rdd.getNumPartitions()` |
 | See Catalyst's plans | `df.explain(True)` |
 | Check a table's type & location | `spark.sql("describe extended db.table").show(truncate=False)` |
+| Is my query using the cache? | `df.explain()` → `InMemoryTableScan`; Storage tab; `PROCESS_LOCAL` tasks |
+| Is a table cached? | `spark.catalog.isCached("db.t")` |
+| Table shows old data after a file change | `spark.sql("refresh table db.t")` |
+| Does a table exist? | `spark.catalog.tableExists("db.t")` (3.3+) |
 
 ### ⚠️ My notes vs reality (all corrections in one place)
 
@@ -88,6 +101,14 @@ Quick revision before an interview or exam. Every row links back to the section 
 | `spark.read()` returns a DataFrame | `spark.read` returns a **DataFrameReader**; `.load()` / `.csv()` return the DataFrame | [Creating DataFrames](02_Spark_SQL_and_DataFrames.md#4-creating-dataframes-every-method-and-when-to-use-it) |
 | Without `enableHiveSupport()`, metadata is in memory "for that session" | In-memory catalog lives for the **application** (shared by its sessions) | [SparkSession](02_Spark_SQL_and_DataFrames.md#34-why-sparksession-when-sparkcontext-already-existed) |
 | Date format `mm-dd-yyyy` | `mm` = minutes; month is **`MM`** → `MM-dd-yyyy` | [Dates](02_Spark_SQL_and_DataFrames.md#58-handling-dates) |
+| `persist()` is eager if the result isn't assigned to a variable | Always **lazy**; a notebook displaying the DataFrame runs a small job that caches the first partition | [Caching](02_Spark_SQL_and_DataFrames.md#104-cache-is-lazy-and-caches-only-what-an-action-touched-) |
+| `StorageLevel(T,T,F,T,1)` = MEMORY_AND_DISK; MEMORY_AND_DISK_SER exists | PySpark: (T,T,F,T,1) = **MEMORY_AND_DISK_DESER**; (T,T,F,F,1) = MEMORY_AND_DISK; **no `_SER` constants** in PySpark 3 | [persist](02_Spark_SQL_and_DataFrames.md#108-persist-and-storagelevels-five-flags-) |
+| Two refreshes are needed (table, then cache) | **One** `REFRESH TABLE` (= `catalog.refreshTable`) invalidates metadata **and** cache | [Stale caches](02_Spark_SQL_and_DataFrames.md#107-stale-caches-invalidation-and-refresh-table-) |
+| The Application Master is the driver | Only in **cluster mode**; in client mode the driver is on the gateway and the AM just requests executors | [YARN](01_Spark_Core.md#35-yarns-moving-parts-who-does-what-) |
+| Uber mode is part of Spark on YARN | A **MapReduce** optimization; Spark always runs driver + executors (use local mode for tiny work) | [Uber mode](01_Spark_Core.md#36-uber-mode-a-mapreduce-idea-worth-knowing) |
+| Dynamic allocation starts 2 executors for every job | The minimum applies per **application**; executors persist across its jobs | [Monitoring](01_Spark_Core.md#37-watching-your-application-resource-manager-ui-spark-ui--history-server) |
+| FAQ: `column()` isn't supported in PySpark 3 | `column()` exists (alias of `col()`); the TypeError means the name was **overwritten** by a string | [Columns](02_Spark_SQL_and_DataFrames.md#67-five-ways-to-refer-to-a-column-) |
+| FAQ: 366.3 MiB = ~30% of heap reserved for storage | It's the **whole unified pool** (execution + storage) of a 1 GB executor | [Executor memory](03_Performance_Tuning.md#31-whats-inside-an-executor-container) |
 
 [⬆ Back to contents](#contents)
 
@@ -246,6 +267,83 @@ Yes. One SparkContext per application; sessions share executors, metastore, cach
 It shares lightweight, temporary results across sessions of one application with no data written, no metastore and automatic cleanup. A table is for data that must persist or be shared across applications. A view re-runs its lineage on each query (cache it); a table serves precomputed files.
 </details>
 
+### Weeks 7–8: Catalog, caching, YARN, aggregations & windows
+
+<details><summary><b>What does the Spark catalog store?</b></summary>
+
+Metadata only: databases, tables, views and functions with their schemas, types, formats and locations. Data stays in files. The analyzer resolves names against it, so bad names fail early with `AnalysisException`. Persistent with Hive support (Hive metastore / Glue), in-memory otherwise.
+</details>
+
+<details><summary><b>Why do we need cache if Spark is in-memory?</b></summary>
+
+Spark computes in memory but doesn't keep results; every action re-reads the source and replays the transformations. Caching keeps reused DataFrames in executor memory (and local disk).
+</details>
+
+<details><summary><b>Default storage level for RDD vs DataFrame cache?</b></summary>
+
+RDD: memory only. DataFrame / table: memory and disk, deserialized (`MEMORY_AND_DISK_DESER`).
+</details>
+
+<details><summary><b>Is caching lazy?</b></summary>
+
+DataFrame `cache()` / `persist()`: yes, only partitions an action computes are stored (`head()` may cache 1 of 9). SQL `CACHE TABLE`: eager, unless `CACHE LAZY TABLE`.
+</details>
+
+<details><summary><b>Why didn't my second query use the cache?</b></summary>
+
+Spark matches **analyzed** logical plans. select→filter and filter→select differ even with the same result. Build queries on the cached DataFrame variable.
+</details>
+
+<details><summary><b>Files were added to an external table's folder; the count didn't change. Why?</b></summary>
+
+Spark didn't see the change (only Spark `INSERT`s invalidate the cache automatically). Run `REFRESH TABLE`; the cache refills lazily.
+</details>
+
+<details><summary><b>What are the five StorageLevel arguments?</b></summary>
+
+useDisk, useMemory, useOffHeap, deserialized, replication. E.g. `StorageLevel(True, False, False, False, 1)` = `DISK_ONLY`.
+</details>
+
+<details><summary><b>PROCESS_LOCAL vs NODE_LOCAL?</b></summary>
+
+PROCESS_LOCAL: data is in the executor's own memory (e.g. cached), the best locality. NODE_LOCAL: data is on the same machine (an HDFS block or another process), read without the network.
+</details>
+
+<details><summary><b>Simple vs grouping vs window aggregation?</b></summary>
+
+Simple: one row for the whole DataFrame. Grouping: one row per group (`groupBy().agg()`). Window: every input row kept, plus a computed column (`over(Window...)`).
+</details>
+
+<details><summary><b>rank vs dense_rank vs row_number?</b></summary>
+
+Ties 100,100,100,99: rank 1,1,1,4 · dense_rank 1,1,1,2 · row_number 1,2,3,4.
+</details>
+
+<details><summary><b>How do you compute a running total per group?</b></summary>
+
+`sum(x).over(Window.partitionBy(g).orderBy(t).rowsBetween(Window.unboundedPreceding, Window.currentRow))`. State the frame: the default RANGE frame gives tied rows the same total.
+</details>
+
+<details><summary><b>How do you get the top record per group?</b></summary>
+
+`row_number()` over `partitionBy(group).orderBy(desc(metric))`, then filter `rn == 1` (or `<= N`).
+</details>
+
+<details><summary><b>What do lead and lag do?</b></summary>
+
+`lag` reads the previous row's value, `lead` the next one, within the window's partition and order; null at the edges unless a default is given.
+</details>
+
+<details><summary><b>Why pass a list of values to pivot?</b></summary>
+
+It avoids an extra job to find distinct values and fixes the column order; values must match the data exactly or they become all-null columns.
+</details>
+
+<details><summary><b>Explain YARN's components.</b></summary>
+
+Resource Manager (cluster-wide scheduler), Node Manager per worker (launches/monitors containers), one Application Master per app (requests containers, uses NameNode block locations for data locality).
+</details>
+
 ### Performance Tuning
 
 <details><summary><b>Size executors for 10 nodes × 16 cores × 64 GB.</b></summary>
@@ -276,8 +374,12 @@ Overhead (always on, max(384 MB, 10%)) covers JVM internals and Python workers. 
 | **Action** | Operation that triggers execution and returns a result | [02](01_Spark_Core.md#2-rdd-fundamentals-lazy-evaluation-dag--lineage) |
 | **Application Master (AM)** | One per YARN app; negotiates containers and monitors tasks | [YARN](00_Foundations.md#3-yarn--resource-management) |
 | **Broadcast variable** | Read-only data cached once per executor | [08](01_Spark_Core.md#8-shared-variables-broadcast--accumulators) |
+| **CACHE TABLE / CACHE LAZY TABLE** | SQL caching of a table: eager by default, lazy with `LAZY` | [SQL §10](02_Spark_SQL_and_DataFrames.md#106-caching-spark-tables-with-sql) |
+| **Capacity Scheduler** | YARN scheduler that splits cluster capacity into queues (e.g. 60% / 40%) | [Core §3](01_Spark_Core.md#35-yarns-moving-parts-who-does-what-) |
+| **Catalog (Spark catalog)** | Metadata registry of databases, tables, views, functions; never data | [SQL §9](02_Spark_SQL_and_DataFrames.md#9-the-spark-catalog-metadata-about-your-tables) |
 | **Catalyst optimizer** | Spark SQL's query optimizer: logical → optimized → physical plan | [SQL §1](02_Spark_SQL_and_DataFrames.md#1-higher-level-apis-why-structure-matters) |
 | **Checkpointing (HDFS)** | Merging FsImage + Edit Logs into a new FsImage | [HDFS](00_Foundations.md#2-hdfs--distributed-storage) |
+| **collect_list / collect_set** | Aggregate values into an array, with / without duplicates | [SQL §11](02_Spark_SQL_and_DataFrames.md#114-the-aggregate-function-toolbox) |
 | **Combiner** | Local reduce on the mapper side before the shuffle | [MR](00_Foundations.md#4-mapreduce--and-why-it-was-replaced) |
 | **Container** | A YARN bundle of CPU + memory | [YARN](00_Foundations.md#3-yarn--resource-management) |
 | **DAG** | Directed Acyclic Graph: Spark's execution plan | [02](01_Spark_Core.md#2-rdd-fundamentals-lazy-evaluation-dag--lineage) |
@@ -285,41 +387,55 @@ Overhead (always on, max(384 MB, 10%)) covers JVM internals and Python workers. 
 | **DataFrame** | Distributed table of rows with a schema; = Dataset[Row] | [SQL §2](02_Spark_SQL_and_DataFrames.md#2-rdd-vs-dataframe-vs-dataset) |
 | **DataFrameReader** | Builder returned by `spark.read`; `.load()` produces the DataFrame | [SQL §5](02_Spark_SQL_and_DataFrames.md#5-reading-data--defining-schemas) |
 | **Dataset** | Strongly typed structured collection (Scala/Java) | [SQL §2](02_Spark_SQL_and_DataFrames.md#2-rdd-vs-dataframe-vs-dataset) |
+| **dense_rank** | Ranking with ties sharing a rank and no gaps (1,1,2) | [SQL §12](02_Spark_SQL_and_DataFrames.md#125-rank-dense_rank-row_number-) |
 | **Driver** | Process that plans, schedules and monitors a Spark app | [03](01_Spark_Core.md#3-spark-architecture--spark-on-yarn) |
 | **dropDuplicates** | Removes duplicate rows, optionally on a subset of columns | [SQL §6](02_Spark_SQL_and_DataFrames.md#6-working-with-dataframes) |
+| **Dynamic allocation** | Spark adds/removes executors between min and max with the workload | [Core §3](01_Spark_Core.md#37-watching-your-application-resource-manager-ui-spark-ui--history-server) |
 | **Edge / Gateway node** | Secure, client-facing entry point to the cluster | [HDFS](00_Foundations.md#2-hdfs--distributed-storage) |
 | **Executor** | Process on a worker that runs tasks and caches data; private to one app | [03](01_Spark_Core.md#3-spark-architecture--spark-on-yarn) |
 | **expr / selectExpr** | Use SQL expression strings as columns / in a projection | [SQL §6](02_Spark_SQL_and_DataFrames.md#6-working-with-dataframes) |
 | **External (unmanaged) table** | Table whose data lives at a user LOCATION; DROP keeps data | [SQL §7](02_Spark_SQL_and_DataFrames.md#8-spark-tables-databases-managed--external-tables) |
 | **Federation** | Several NameNodes, each owning part of the namespace | [HDFS](00_Foundations.md#2-hdfs--distributed-storage) |
 | **Global temp view** | Application-scoped view in the `global_temp` database | [SQL §7](02_Spark_SQL_and_DataFrames.md#7-dataframes--spark-sql) |
+| **History Server** | Rebuilds the Spark UI of finished applications from event logs | [Core §3](01_Spark_Core.md#37-watching-your-application-resource-manager-ui-spark-ui--history-server) |
+| **InMemoryTableScan** | Plan operator showing a query reads from the cache | [SQL §10](02_Spark_SQL_and_DataFrames.md#104-cache-is-lazy-and-caches-only-what-an-action-touched-) |
+| **lead / lag** | Window functions reading the next / previous row's value | [SQL §12](02_Spark_SQL_and_DataFrames.md#127-lead-and-lag-compare-with-the-next-or-previous-row-) |
 | **Lineage** | Chain of transformations that produced an RDD | [02](01_Spark_Core.md#2-rdd-fundamentals-lazy-evaluation-dag--lineage) |
 | **Managed table** | Table whose data + metadata Spark owns; DROP deletes data | [SQL §7](02_Spark_SQL_and_DataFrames.md#8-spark-tables-databases-managed--external-tables) |
 | **Memory overhead** | Non-heap memory per executor (JVM internals, Python workers) | [Tuning §3](03_Performance_Tuning.md#3-executor-memory-overhead--off-heap) |
 | **Metastore** | Catalog database holding table metadata (e.g. Hive metastore) | [SQL §7](02_Spark_SQL_and_DataFrames.md#8-spark-tables-databases-managed--external-tables) |
 | **Narrow / wide dependency** | Each output partition needs one / many input partitions | [04](01_Spark_Core.md#4-execution-narrowwide-jobs-stages--tasks) |
+| **Node Manager (NM)** | YARN worker daemon that launches and monitors containers | [Core §3](01_Spark_Core.md#35-yarns-moving-parts-who-does-what-) |
 | **Off-heap memory** | Spark-managed memory outside the JVM heap; no GC | [Tuning §3](03_Performance_Tuning.md#3-executor-memory-overhead--off-heap) |
 | **Pair RDD** | RDD of (key, value) tuples | [05](01_Spark_Core.md#5-key-rdd-operations--pair-rdds) |
 | **Parquet** | Columnar, compressed file format with embedded schema | [SQL §4](02_Spark_SQL_and_DataFrames.md#5-reading-data--defining-schemas) |
 | **Partition** | A chunk of an RDD processed by one task | [06](01_Spark_Core.md#6-partitioning-parallelism-repartition--coalesce) |
 | **Partitioner** | Decides which partition a key goes to (Hash / Range / custom) | [06](01_Spark_Core.md#6-partitioning-parallelism-repartition--coalesce) |
 | **Pipelining** | Running several narrow transformations in one pass per record | [04](01_Spark_Core.md#4-execution-narrowwide-jobs-stages--tasks) |
+| **Pivot** | Turn distinct values of a column into separate columns (long → wide) | [SQL §13](02_Spark_SQL_and_DataFrames.md#133-pivot-tables-long-to-wide-) |
+| **PROCESS_LOCAL / NODE_LOCAL** | Data locality: in the executor's memory / on the same machine | [SQL §10](02_Spark_SQL_and_DataFrames.md#104-cache-is-lazy-and-caches-only-what-an-action-touched-) |
+| **rank** | Ranking with ties sharing a rank and gaps after (1,1,3) | [SQL §12](02_Spark_SQL_and_DataFrames.md#125-rank-dense_rank-row_number-) |
 | **Read modes** | PERMISSIVE / DROPMALFORMED / FAILFAST handling of bad records | [SQL §5](02_Spark_SQL_and_DataFrames.md#5-reading-data--defining-schemas) |
+| **REFRESH TABLE** | Invalidates a table's cached data and metadata after outside file changes | [SQL §10](02_Spark_SQL_and_DataFrames.md#107-stale-caches-invalidation-and-refresh-table-) |
 | **Resource Manager (RM)** | YARN master that schedules cluster resources | [YARN](00_Foundations.md#3-yarn--resource-management) |
+| **row_number** | Unique sequential number per row within a window partition | [SQL §12](02_Spark_SQL_and_DataFrames.md#126-top-n-per-group-with-row_number-) |
 | **samplingRatio** | Fraction of rows used for schema inference | [SQL §5](02_Spark_SQL_and_DataFrames.md#5-reading-data--defining-schemas) |
 | **Shuffle** | Redistributing data across the network between stages | [04](01_Spark_Core.md#4-execution-narrowwide-jobs-stages--tasks) |
 | **spark.range** | Generates a one-column (`id`) DataFrame of numbers | [SQL §4](02_Spark_SQL_and_DataFrames.md#4-creating-dataframes-every-method-and-when-to-use-it) |
 | **SparkSession** | Unified entry point (DataFrames, SQL, Hive, RDDs via sparkContext) | [SQL §3](02_Spark_SQL_and_DataFrames.md#3-sparksession--sparkconf) |
 | **Speculative execution** | Running a backup copy of a slow task; the first to finish wins | [HDFS](00_Foundations.md#2-hdfs--distributed-storage) |
 | **Stage** | Group of tasks that runs without a shuffle | [04](01_Spark_Core.md#4-execution-narrowwide-jobs-stages--tasks) |
+| **StorageLevel** | persist() setting: disk, memory, off-heap, deserialized, replicas | [SQL §10](02_Spark_SQL_and_DataFrames.md#108-persist-and-storagelevels-five-flags-) |
 | **Struct (nested) column** | A column containing named sub-fields, e.g. `fullname.firstname` | [SQL §5](02_Spark_SQL_and_DataFrames.md#5-reading-data--defining-schemas) |
 | **StructType / StructField** | Classes used to define an explicit schema | [SQL §4](02_Spark_SQL_and_DataFrames.md#5-reading-data--defining-schemas) |
 | **Task** | Smallest unit of work: one partition in one stage | [04](01_Spark_Core.md#4-execution-narrowwide-jobs-stages--tasks) |
 | **Temp view** | Session-scoped name for a DataFrame, queryable with SQL | [SQL §6](02_Spark_SQL_and_DataFrames.md#7-dataframes--spark-sql) |
 | **Transformation** | Lazy operation that returns a new RDD | [02](01_Spark_Core.md#2-rdd-fundamentals-lazy-evaluation-dag--lineage) |
 | **Tungsten** | Spark's execution engine: binary memory format + code generation | [SQL §1](02_Spark_SQL_and_DataFrames.md#1-higher-level-apis-why-structure-matters) |
-| **Uber mode** | Small MR job runs inside the AM's own container | [YARN](00_Foundations.md#3-yarn--resource-management) |
+| **Uber mode** | MapReduce-on-YARN: a tiny job runs inside the AM's container (not a Spark feature) | [Core §3](01_Spark_Core.md#36-uber-mode-a-mapreduce-idea-worth-knowing) |
 | **Unified memory** | Heap region shared by execution and storage (spark.memory.fraction) | [Tuning §3](03_Performance_Tuning.md#3-executor-memory-overhead--off-heap) |
+| **Window frame** | Which rows around the current row a window function uses (ROWS / RANGE) | [SQL §12](02_Spark_SQL_and_DataFrames.md#124-the-default-frame-trap-range-vs-rows-) |
+| **Window function** | Computes a value per row from related rows without collapsing them | [SQL §12](02_Spark_SQL_and_DataFrames.md#12-window-functions) |
 
 [⬆ Back to contents](#contents)
 

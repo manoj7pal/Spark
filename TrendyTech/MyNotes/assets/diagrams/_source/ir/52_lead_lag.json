@@ -1,0 +1,44 @@
+{
+ "title": "lag and lead: look at the previous or next row",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "a",
+   "label": "Germany wk48\n1600",
+   "color": "blue"
+  },
+  {
+   "id": "b",
+   "label": "Germany wk49\n1800",
+   "color": "blue"
+  },
+  {
+   "id": "c",
+   "label": "Germany wk50\n1800",
+   "color": "blue"
+  },
+  {
+   "id": "d",
+   "label": "Germany wk51\n1600",
+   "color": "blue"
+  }
+ ],
+ "edges": [
+  {
+   "from": "a",
+   "to": "b",
+   "label": "lag: 1600"
+  },
+  {
+   "from": "b",
+   "to": "c",
+   "label": "lag: 1800"
+  },
+  {
+   "from": "c",
+   "to": "d",
+   "label": "lag: 1800"
+  }
+ ],
+ "note": "Window.partitionBy('country').orderBy('weeknum')\nlag('invoicevalue') for wk48 = null (no earlier row) unless a default is given: lag(col, 1, 0).\nlead() reads the next row instead; wk51 gets null.\ninvoice_diff = invoicevalue - previous_week: null, 200, 0, -200"
+}

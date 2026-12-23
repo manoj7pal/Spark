@@ -1,0 +1,62 @@
+{
+ "title": "Three layers: files, table, cache",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "f",
+   "label": "Backend files\n(HDFS / S3 folder)",
+   "color": "orange"
+  },
+  {
+   "id": "t",
+   "label": "Spark table\nmetadata + file list",
+   "color": "purple"
+  },
+  {
+   "id": "c",
+   "label": "Cache\n(executor memory / disk)",
+   "color": "green"
+  },
+  {
+   "id": "i",
+   "label": "INSERT INTO via Spark\n-> Spark invalidates the cache\nautomatically",
+   "color": "teal"
+  },
+  {
+   "id": "m",
+   "label": "File added / deleted by hand\n-> Spark doesn't notice:\nstale results",
+   "color": "red"
+  },
+  {
+   "id": "r",
+   "label": "REFRESH TABLE db.t\n(= spark.catalog.refreshTable)\ninvalidates metadata + cache;\nrefilled lazily on next query",
+   "color": "blue"
+  }
+ ],
+ "edges": [
+  {
+   "from": "f",
+   "to": "t",
+   "label": "listed by"
+  },
+  {
+   "from": "t",
+   "to": "c",
+   "label": "cached as"
+  },
+  {
+   "from": "i",
+   "to": "t"
+  },
+  {
+   "from": "m",
+   "to": "f"
+  },
+  {
+   "from": "r",
+   "to": "c",
+   "dashed": true
+  }
+ ],
+ "note": "Class demo: count 1000 -> INSERT -> 1001 -> 200-row file added by hand -> still 1001 -> REFRESH TABLE -> 1201."
+}

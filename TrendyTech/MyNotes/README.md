@@ -13,9 +13,9 @@
 | Document | Sections | Course weeks | Book chapters |
 |---|---|---|---|
 | [**00 · Foundations**](00_Foundations.md) | 1 Big Data & DE basics · 2 HDFS · 3 YARN · 4 MapReduce | 1–3 | Ch 15 (cluster managers) |
-| [**01 · Spark Core**](01_Spark_Core.md) | 1 Introduction · 2 RDD fundamentals · 3 Architecture & YARN · 4 Jobs, stages & tasks · 5 RDD operations · 6 Partitioning · 7 Caching · 8 Shared variables | 3–4 | Ch 1–2, 12–15, 19 |
-| [**02 · Spark SQL & DataFrames**](02_Spark_SQL_and_DataFrames.md) | 1 Why structure matters · 2 RDD vs DataFrame vs Dataset · 3 SparkSession, SparkConf & multiple sessions · 4 Creating DataFrames · 5 Reading data & schemas (nested, dates, read modes) · 6 Working with DataFrames (columns, select vs selectExpr, duplicates) · 7 DataFrames ↔ Spark SQL (global temp views) · 8 Spark tables (managed vs external) | 5–6 | Ch 4–6, 9–12 |
-| [**03 · Performance Tuning**](03_Performance_Tuning.md) | 1 Two levels of optimization · 2 Executor sizing (thin / fat / balanced) · 3 Executor memory & off-heap | 5 → *(more coming)* | Ch 15–17, 19 |
+| [**01 · Spark Core**](01_Spark_Core.md) | 1 Introduction · 2 RDD fundamentals · 3 Architecture & YARN (RM/NM/AM, uber mode, Spark UI & History Server) · 4 Jobs, stages & tasks · 5 RDD operations · 6 Partitioning · 7 Caching · 8 Shared variables | 3–4, 7–8 | Ch 1–2, 12–15, 17–19 |
+| [**02 · Spark SQL & DataFrames**](02_Spark_SQL_and_DataFrames.md) | 1 Why structure matters · 2 RDD vs DataFrame vs Dataset · 3 SparkSession, SparkConf & multiple sessions · 4 Creating DataFrames · 5 Reading data & schemas (nested, dates, read modes) · 6 Working with DataFrames (columns, select vs selectExpr, duplicates) · 7 DataFrames ↔ Spark SQL (global temp views) · 8 Spark tables (managed vs external) · 9 Spark catalog · 10 Caching DataFrames & tables · 11 Aggregations · 12 Window functions · 13 Case study: logs & pivot tables | 5–8 | Ch 4–7, 9–12, 19 |
+| [**03 · Performance Tuning**](03_Performance_Tuning.md) | 1 Two levels of optimization · 2 Executor sizing (thin / fat / balanced) · 3 Executor memory & off-heap | 5, 8 → *(more coming)* | Ch 15–17, 19 |
 | **04 · Structured Streaming** | *later* | | Ch 20–23 |
 | [**99 · Revision**](99_Revision.md) | 1 Cheat sheet + "my notes vs reality" · 2 Interview questions · 3 Glossary | all | |
 
@@ -26,7 +26,7 @@ MyNotes/
 ├── README.md              ← index (you are here)
 ├── 00_Foundations.md      ← Hadoop background
 ├── 01_Spark_Core.md       ← RDDs, architecture, execution, caching, shared variables
-├── 02_Spark_SQL_and_DataFrames.md ← DataFrames, Spark SQL, schemas, tables
+├── 02_Spark_SQL_and_DataFrames.md ← DataFrames, Spark SQL, schemas, tables, catalog, caching, aggregations, windows
 ├── 03_Performance_Tuning.md       ← executor sizing, memory (extended in later weeks)
 ├── 99_Revision.md         ← cheat sheet, interview Qs, glossary
 └── assets/diagrams/       ← Excalidraw diagrams (.png to view, .excalidraw to edit)

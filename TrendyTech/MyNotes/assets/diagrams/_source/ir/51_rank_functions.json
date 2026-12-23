@@ -1,0 +1,41 @@
+{
+ "title": "rank vs dense_rank vs row_number (ties at 100 and 99)",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "s",
+   "label": "Scores (desc)\nAnkur 100\nSatish 100\nKapil 100\nKaushik 99\nRam 99\nRohit 98",
+   "color": "gray"
+  },
+  {
+   "id": "r",
+   "label": "rank()\n1\n1\n1\n4\n4\n6\n(gaps after ties)",
+   "color": "blue"
+  },
+  {
+   "id": "d",
+   "label": "dense_rank()\n1\n1\n1\n2\n2\n3\n(no gaps)",
+   "color": "purple"
+  },
+  {
+   "id": "n",
+   "label": "row_number()\n1\n2\n3\n4\n5\n6\n(always unique)",
+   "color": "teal"
+  }
+ ],
+ "edges": [
+  {
+   "from": "s",
+   "to": "r"
+  },
+  {
+   "from": "s",
+   "to": "d"
+  },
+  {
+   "from": "s",
+   "to": "n"
+  }
+ ],
+ "note": "Top-N per group / latest row per key: row_number() + filter rn <= N."
+}

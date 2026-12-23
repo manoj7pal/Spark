@@ -1,0 +1,40 @@
+{
+ "title": "Three kinds of aggregation",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "in",
+   "label": "Input: 8 rows\nGermany x4, France x4\n(country, week, invoicevalue)",
+   "color": "gray"
+  },
+  {
+   "id": "s",
+   "label": "SIMPLE\nselect(sum('invoicevalue'))\n\n-> 1 row\n(grand total)",
+   "color": "blue"
+  },
+  {
+   "id": "g",
+   "label": "GROUPING\ngroupBy('country').agg(sum(...))\n\n-> 2 rows\n(one per country)",
+   "color": "purple"
+  },
+  {
+   "id": "w",
+   "label": "WINDOWING\nsum(...).over(Window.partitionBy('country')...)\n\n-> 8 rows\n(every row + new column)",
+   "color": "teal"
+  }
+ ],
+ "edges": [
+  {
+   "from": "in",
+   "to": "s"
+  },
+  {
+   "from": "in",
+   "to": "g"
+  },
+  {
+   "from": "in",
+   "to": "w"
+  }
+ ]
+}

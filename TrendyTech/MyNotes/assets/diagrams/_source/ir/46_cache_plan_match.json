@@ -1,0 +1,51 @@
+{
+ "title": "Cache hit or miss? Spark compares analyzed plans",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "c",
+   "label": "CACHED\ndf.select('order_id','order_status')\n  .filter(\"order_status = 'CLOSED'\")\n  .cache()",
+   "color": "blue"
+  },
+  {
+   "id": "h1",
+   "label": "HIT\nsame code:\nselect(...) then filter(...)",
+   "color": "green"
+  },
+  {
+   "id": "h2",
+   "label": "HIT\nselect('order_id').filter(status)\nanalyzer re-adds order_status\n-> same inner plan",
+   "color": "green"
+  },
+  {
+   "id": "m1",
+   "label": "MISS\nfilter(...) then select(...)\nsame rows, different plan",
+   "color": "red"
+  },
+  {
+   "id": "h3",
+   "label": "ALWAYS HIT\ncached_df.filter('order_id > 100')\nbuilt on the cached variable",
+   "color": "teal"
+  }
+ ],
+ "edges": [
+  {
+   "from": "c",
+   "to": "h1"
+  },
+  {
+   "from": "c",
+   "to": "h2"
+  },
+  {
+   "from": "c",
+   "to": "m1",
+   "dashed": true
+  },
+  {
+   "from": "c",
+   "to": "h3"
+  }
+ ],
+ "note": "Matching uses the ANALYZED logical plan (before optimization), so the order you write select/filter matters.\nBest practice: cached_df = df....cache(), then query cached_df."
+}

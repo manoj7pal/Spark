@@ -1,0 +1,99 @@
+{
+ "title": "YARN: how an application gets its containers",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "cl",
+   "label": "Client / gateway node\nspark-submit  or  hadoop jar",
+   "color": "gray"
+  },
+  {
+   "id": "rm",
+   "label": "Resource Manager\n(master: owns all cluster resources)",
+   "color": "purple"
+  },
+  {
+   "id": "nn",
+   "label": "NameNode\n(where are the file's blocks?)",
+   "color": "orange"
+  },
+  {
+   "id": "am",
+   "label": "Application Master\n(one per application;\nholds the driver in cluster mode)",
+   "color": "blue"
+  },
+  {
+   "id": "e1",
+   "label": "Container: executor\n2 GB, 1 core",
+   "color": "green"
+  },
+  {
+   "id": "e2",
+   "label": "Container: executor\n2 GB, 1 core",
+   "color": "green"
+  },
+  {
+   "id": "e3",
+   "label": "Container: executor\n1 GB, 1 core",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "cl",
+   "to": "rm",
+   "label": "1. submit"
+  },
+  {
+   "from": "rm",
+   "to": "am",
+   "label": "2-3. start AM container"
+  },
+  {
+   "from": "am",
+   "to": "nn",
+   "label": "4. block locations",
+   "dashed": true
+  },
+  {
+   "from": "am",
+   "to": "rm",
+   "label": "5. request containers",
+   "dashed": true
+  },
+  {
+   "from": "am",
+   "to": "e1",
+   "label": "6. launch"
+  },
+  {
+   "from": "am",
+   "to": "e2"
+  },
+  {
+   "from": "am",
+   "to": "e3"
+  }
+ ],
+ "groups": [
+  {
+   "id": "w1",
+   "label": "Worker node 1 (Node Manager)",
+   "members": [
+    "am",
+    "e1",
+    "e2"
+   ],
+   "color": "blue"
+  },
+  {
+   "id": "w2",
+   "label": "Worker node 2 (Node Manager)",
+   "members": [
+    "e3"
+   ],
+   "color": "green"
+  }
+ ],
+ "note": "Node Managers launch and monitor the containers on their own machine.\nClient mode: the driver stays on the gateway and the AM only requests executors."
+}

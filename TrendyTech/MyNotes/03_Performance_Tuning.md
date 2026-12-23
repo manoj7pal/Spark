@@ -163,7 +163,7 @@ spark-submit --master yarn \
 ---
 
 ## 3. Executor memory: overhead & off-heap
-> **Course:** Week 5 · **Book:** Ch 19 "Performance Tuning" (memory pressure & garbage collection)
+> **Course:** Week 5 (+ Week 8 FAQ) · **Book:** Ch 19 "Performance Tuning" (memory pressure & garbage collection)
 
 **In one line:** an executor container = **JVM heap** (`executor.memory`, garbage-collected) + **memory overhead** (non-heap JVM and Python needs) + optional **off-heap** memory (Spark-managed, no GC).
 
@@ -185,6 +185,10 @@ spark-submit --master yarn \
 > - **Off-heap memory** (`spark.memory.offHeap.*`) is optional and is extra space Spark itself manages.
 >
 > On YARN the container request is **`executor.memory + memoryOverhead` (+ `offHeap.size` when enabled)**.
+
+> 💡 **Why the Executors tab shows "366.3 MiB" of storage memory (Week 8 FAQ):** that number is the **whole unified region** (execution + storage) of a default **1 GB** executor, not a fixed slice reserved for caching. The JVM reports about 910 MiB of usable heap for `-Xmx1g`; minus 300 MiB reserved = 610 MiB; × 0.6 (`spark.memory.fraction`) ≈ **366 MiB**.
+>
+> ⚠️ **Correction:** the FAQ explains it as "about 30% of the heap reserved for storage" (0.6 × `spark.memory.storageFraction` 0.5). The UI column labelled *Storage Memory* shows the full unified pool, because storage can grow into all of it when execution isn't using it. `storageFraction` (0.5) only sets how much cached data is **protected from eviction** when execution needs memory.
 
 > 🎤 **Interview explanation:** An executor container on YARN has three parts. The **JVM heap**, set by `spark.executor.memory`, is split into 300 MB reserved, a **unified region** (60% of the rest by default) shared by execution and cached storage, and user memory for your own objects. On top of the heap comes **memory overhead**, by default the larger of 384 MB or 10%, for JVM internals and Python workers. Optionally there's **off-heap** memory that Spark manages directly. The container size is the sum of these.
 

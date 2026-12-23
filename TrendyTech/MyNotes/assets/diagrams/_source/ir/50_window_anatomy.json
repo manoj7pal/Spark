@@ -1,0 +1,41 @@
+{
+ "title": "Anatomy of a window: running total per country",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "p",
+   "label": "1. partitionBy('country')\nwhich rows belong together?\nGermany rows | France rows | ...",
+   "color": "purple"
+  },
+  {
+   "id": "o",
+   "label": "2. orderBy('weeknum')\norder inside each partition\nweek 48, 49, 50, 51",
+   "color": "blue"
+  },
+  {
+   "id": "f",
+   "label": "3. rowsBetween(unboundedPreceding, currentRow)\nwhich rows count for THIS row?\nfirst row ... current row",
+   "color": "teal"
+  },
+  {
+   "id": "r",
+   "label": "sum('invoicevalue').over(window)\nGermany wk48: 3309.75\nwk49: 7831.14   wk50: 12896.93   wk51: 14562.84",
+   "color": "green"
+  }
+ ],
+ "edges": [
+  {
+   "from": "p",
+   "to": "o"
+  },
+  {
+   "from": "o",
+   "to": "f"
+  },
+  {
+   "from": "f",
+   "to": "r"
+  }
+ ],
+ "note": "No frame given + orderBy => default RANGE frame: tied order values get the SAME total. State the frame explicitly."
+}

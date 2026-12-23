@@ -1,0 +1,34 @@
+{
+ "title": "df.distinct().count() on a 1.1 GB file",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "s1",
+   "label": "Stage 1: 9 tasks\n(9 x 128 MB partitions)\nread + LOCAL distinct",
+   "color": "blue"
+  },
+  {
+   "id": "s2",
+   "label": "Stage 2: 200 tasks\n(spark.sql.shuffle.partitions)\nglobal distinct + partial count",
+   "color": "purple"
+  },
+  {
+   "id": "s3",
+   "label": "Stage 3: 1 task\nsum the 200 partial counts\n-> result to driver",
+   "color": "teal"
+  }
+ ],
+ "edges": [
+  {
+   "from": "s1",
+   "to": "s2",
+   "label": "shuffle by row hash"
+  },
+  {
+   "from": "s2",
+   "to": "s3",
+   "label": "200 numbers"
+  }
+ ],
+ "note": "Spark 3 AQE may coalesce the 200 shuffle partitions into fewer tasks."
+}
