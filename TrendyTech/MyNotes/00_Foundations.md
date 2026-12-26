@@ -1,6 +1,6 @@
 # 00 · Foundations: Big Data, HDFS, YARN & MapReduce
 
-> [📒 Index](README.md) · Reference book: 📘 *Spark: The Definitive Guide* (Chambers & Zaharia)
+> [📒 Index](README.md) · [01 · Spark Core & RDDs](01_Spark_Core_and_RDDs.md) → · Reference book: 📘 *Spark: The Definitive Guide* (Chambers & Zaharia)
 
 Background for Spark. These topics are kept short and focus on the ideas Spark reuses: blocks → partitions, data locality, shuffle, combiner, YARN containers.
 
@@ -308,7 +308,7 @@ If a job is small enough to fit inside the **AM's own container**, the AM runs t
 
 ### ✅ Key takeaways
 - **RM** = scheduling · **AM** = monitoring (1 per app) · **NM** = execution · **container** = CPU + RAM.
-- Spark on YARN = Spark's driver and executors live in YARN containers (see [Spark Architecture](01_Spark_Core.md#3-spark-architecture--spark-on-yarn)).
+- Spark on YARN = Spark's driver and executors live in YARN containers (see [Spark Architecture](02_Spark_on_a_Cluster.md#1-spark-architecture--deploy-modes)).
 
 [⬆ Back to contents](#contents)
 
@@ -408,3 +408,5 @@ A combiner is safe only if the function is **associative** `(A+B)+C = A+(B+C)` *
 [⬆ Back to contents](#contents)
 
 ---
+
+**Next:** [01 · Spark Core & RDDs](01_Spark_Core_and_RDDs.md) →

@@ -1,19 +1,18 @@
-# 01 · Spark Core: RDDs, Architecture & Execution
+# 01 · Spark Core & RDDs
 
-> [📒 Index](README.md) · Reference book: 📘 *Spark: The Definitive Guide* (Chambers & Zaharia)
+> [📒 Index](README.md) · ← [00 · Foundations](00_Foundations.md) · [02 · Spark on a Cluster](02_Spark_on_a_Cluster.md) → · Reference book: 📘 *Spark: The Definitive Guide* (Chambers & Zaharia)
 
-Spark Core from first principles: what an RDD is, how Spark runs on a cluster, how work is split into jobs, stages and tasks, and the operations and tuning tools you use every day.
+Spark from first principles: what Spark is, how RDDs work (lazy evaluation, DAG, lineage), how work becomes jobs, stages and tasks, the everyday RDD operations, partitioning, caching basics and shared variables.
 
 ## Contents
 
 - [1. Spark Introduction](#1-spark-introduction)
 - [2. RDD Fundamentals: lazy evaluation, DAG & lineage](#2-rdd-fundamentals-lazy-evaluation-dag--lineage)
-- [3. Spark Architecture & Spark on YARN](#3-spark-architecture--spark-on-yarn)
-- [4. Execution: Narrow/Wide, Jobs, Stages & Tasks](#4-execution-narrowwide-jobs-stages--tasks)
-- [5. Key RDD Operations & Pair RDDs](#5-key-rdd-operations--pair-rdds)
-- [6. Partitioning: parallelism, `repartition()` & `coalesce()`](#6-partitioning-parallelism-repartition--coalesce)
-- [7. Caching & Persistence](#7-caching--persistence)
-- [8. Shared Variables: Broadcast & Accumulators](#8-shared-variables-broadcast--accumulators)
+- [3. Execution: Narrow/Wide, Jobs, Stages & Tasks](#3-execution-narrowwide-jobs-stages--tasks)
+- [4. Key RDD Operations & Pair RDDs](#4-key-rdd-operations--pair-rdds)
+- [5. Partitioning: parallelism, `repartition()` & `coalesce()`](#5-partitioning-parallelism-repartition--coalesce)
+- [6. Caching & Persistence](#6-caching--persistence)
+- [7. Shared Variables: Broadcast & Accumulators](#7-shared-variables-broadcast--accumulators)
 
 ---
 
@@ -238,211 +237,13 @@ Lineage is the **foundation** the DAG is built from.
 
 ---
 
-## 3. Spark Architecture & Spark on YARN
-
-> **Course:** Weeks 4, 7–8 · **Book:** Ch 15 "How Spark Runs on a Cluster", Ch 17 "Deploying Spark", Ch 18 "Monitoring and Debugging"
-
-**In one line:** every Spark application = **one Driver** (the brain) + **many Executors** (the muscle). A cluster manager such as YARN provides the machines they run on.
-
-### 3.1 Driver & Executors ⭐
-
-![Driver and executors](assets/diagrams/17_driver_executors.png)
-<sub>✏️ [edit](assets/diagrams/17_driver_executors.excalidraw)</sub>
-
-| Process | Job |
-|---|---|
-| **Driver** | Runs your `main` code; builds the DAG; splits it into tasks; **schedules** them on executors and **monitors** them |
-| **Executor** | Runs tasks on its partitions; **caches** data; reports back to the driver |
-
-> 📘 **Book insight (Ch 15):** an executor is **dedicated to one application**. Executors are not shared between Spark apps, which is why two apps can't share cached data directly.
-
-> 🎤 **Interview explanation:** Every Spark application has **one driver and many executors**. The **driver** runs the main program, turns the code into a DAG, splits it into tasks, and schedules and monitors them. **Executors** are processes on worker nodes that run the tasks, hold cached data and report back. Executors belong to **one application only**.
-
-### 3.2 Entry point: SparkSession vs SparkContext
-
-- **SparkContext (`sc`)**: the original entry point, for the **RDD** API.
-- **SparkSession (`spark`)**, Spark 2.0+: the **umbrella** entry point. It contains the SparkContext, SQL, Hive support and more, and the driver uses it to track executors and their status.
-
-```python
-from pyspark.sql import SparkSession
-
-spark = (SparkSession.builder
-         .appName("my-app")
-         .master("yarn")              # "local[*]" on your laptop
-         .enableHiveSupport()
-         .getOrCreate())
-sc = spark.sparkContext
-sc.setLogLevel("ERROR")               # WARN (default) · INFO · ERROR · FATAL
-```
-
-**Two ways to run code:** interactive (`pyspark`, `spark-shell`, notebooks) or submit a job (`spark-submit my_job.py`).
-
-> 🎤 **Interview explanation:** **SparkContext** is the original entry point for the RDD API and the connection to the cluster. Since Spark 2.0, **SparkSession** is the unified entry point: it wraps the SparkContext and adds SQL, DataFrames and Hive support. Today I create a SparkSession and use `spark.sparkContext` when I need RDDs.
-
-### 3.3 Deploy modes: where does the Driver live? ⭐
-
-![Deploy modes](assets/diagrams/18_deploy_modes.png)
-<sub>✏️ [edit](assets/diagrams/18_deploy_modes.excalidraw)</sub>
-
-| Mode | Driver runs on | Use for |
-|---|---|---|
-| **Client** | Your client / gateway machine | Dev, notebooks: you see output live |
-| **Cluster** | **Inside the YARN Application Master** | **Production**: survives your laptop closing |
-| **Local** | Driver + executors in **one JVM**, no cluster | Learning, unit tests |
-
-**Executors always run on the cluster**; only the driver moves.
-
-> 💡 **Week 6 recap:** the course also calls client mode **interactive** and cluster mode **non-interactive**. In client mode the application depends on the client/gateway machine: **if that machine or your session goes down, the application dies with it**. In cluster mode the code is packaged and submitted with `spark-submit --deploy-mode cluster`, so it keeps running independently, which is why production jobs use cluster mode.
-
-> 📘 **Book insight (Ch 15):** in client mode the driver is far from the executors, and **every task result and scheduling message crosses the network** between your machine and the cluster. Another reason production jobs run in cluster mode.
-
-> 🎤 **Interview explanation:** The deploy mode decides **where the driver runs**. In **client mode** it runs on the machine that submitted the job (an edge node or notebook), which suits development because you see output directly. In **cluster mode** it runs inside the **YARN Application Master**, which is what production uses. Executors always run on the cluster; **local mode** runs everything in one JVM for testing.
-
-### 3.4 Spark on YARN: step by step (client mode)
-
-![Spark on YARN client mode](assets/diagrams/19_spark_yarn_client.png)
-<sub>✏️ [edit](assets/diagrams/19_spark_yarn_client.excalidraw)</sub>
-
-1. You start `spark-shell` / a notebook → a **SparkSession** (and the **Driver**) is created locally.
-2. The request goes to the **YARN Resource Manager**.
-3. The RM creates a container on a Node Manager and launches an **Application Master**.
-4. The AM **negotiates** executor containers with the RM.
-5. The RM creates the containers on Node Managers and informs the AM.
-6. The AM launches **executor** processes in those containers.
-7. From now on the **Driver and Executors talk directly**; YARN is out of the loop.
-
-**Cluster mode:** identical, except the **Driver runs inside the AM** instead of on your machine.
-
-> 📘 **Book insight (Ch 15), the life of an application:**
-> **Outside** Spark: client request → launch driver → driver requests executors → execution → completion (executors released).
-> **Inside** Spark: your code → **logical plan** → **physical plan** → **jobs** → **stages** → **tasks**. That inside view is the next file.
-
-> 🎤 **Interview explanation:** When I start Spark on YARN in client mode, the **driver** starts locally and asks the **Resource Manager** for an application. The RM launches an **Application Master** in a container, the AM negotiates **executor containers**, and Node Managers start the executors. From then on the **driver talks to the executors directly**. In cluster mode the only difference is that the driver runs inside the AM.
-
-### 3.5 YARN's moving parts: who does what ⭐
-
-![YARN job flow](assets/diagrams/44_yarn_job_flow.png)
-<sub>✏️ [edit](assets/diagrams/44_yarn_job_flow.excalidraw)</sub>
-
-Hadoop has three core components: **HDFS** for storage (NameNode + DataNodes), **MapReduce** for processing, and **YARN** ("Yet Another Resource Negotiator") for resource management. Spark replaces MapReduce but keeps using HDFS and YARN.
-
-| YARN piece | Runs on | Job |
-|---|---|---|
-| **Resource Manager (RM)** | Master node, one per cluster | Owns the cluster's total CPU and memory; decides which application gets which containers |
-| **Node Manager (NM)** | Every worker node | Launches and monitors the containers on its own machine; reports health to the RM |
-| **Container** | Worker node | A slice of one machine's resources, e.g. *2 GB RAM + 1 vcore*. Executors and the AM run inside containers |
-| **Application Master (AM)** | One container, **one per application** | A "local manager" for one application: asks the RM for more containers and tracks its tasks |
-
-**What happens when an application is submitted** (the generic Hadoop flow from class, e.g. `hadoop jar my.jar`):
-
-1. The request goes to the **Resource Manager**.
-2. The RM picks a Node Manager and has it start a **container**.
-3. An **Application Master** starts inside that container.
-4. The AM asks the **NameNode** where the input file's blocks live, so it can request containers **close to the data** (data locality).
-5. The AM negotiates more containers from the RM, e.g. two containers of 2 GB / 1 core on worker 1 and one of 1 GB / 1 core on worker 2.
-6. The Node Managers on those workers launch the containers and keep monitoring them.
-
-Twenty running applications means twenty Application Masters: each app manages itself, so the RM doesn't become a bottleneck.
-
-**Mapping this to Spark:** in **cluster mode** the Spark **driver runs inside the AM container**, so the AM effectively *is* the driver. In **client mode** the driver stays on the gateway node and the AM is only a small launcher that requests executor containers.
-
-> ⚠️ **Correction:** the class notes say "the Application Master is the driver". That's true for **cluster mode** only. In client mode (notebooks, `pyspark` shell) the driver runs on the gateway machine, and the AM just asks YARN for executors on its behalf.
-
-**The lab cluster, in numbers** (from the Resource Manager UI in class):
-
-| Item | Value |
-|---|---|
-| Worker nodes | 3, each with 64 GB RAM, of which ~50 GB is given to YARN |
-| Cluster total | **151 GB** memory, **90 vcores** |
-| Smallest container YARN will hand out | `<memory: 1024 MB, vCores: 1>` |
-| Largest container | `<memory: 8192 MB, vCores: 4>` |
-
-Asking for a 12 GB executor on this cluster would fail, because no single container can be bigger than 8 GB. That is why executor sizing (see [Performance Tuning §2](03_Performance_Tuning.md#2-executor-sizing-thin-fat--balanced)) always starts from the container limits.
-
-> 💡 **YARN as an operating system:** YARN shares one cluster among many teams. The **Capacity Scheduler** splits it into queues, e.g. 60% for *sales* and 40% for *marketing*, so one team's heavy job can't starve the other.
-
-> 📘 **Book insight (Ch 17 "Deploying Spark"):** Spark can run on several cluster managers: its own standalone manager, **YARN**, Kubernetes (and the older Mesos). Spark code doesn't change between them; only the `--master` setting and how resources are requested do. YARN is the natural choice when you already run Hadoop, because it gives you data locality with HDFS.
-
-> 🎤 **Interview explanation:** YARN has a **Resource Manager** on the master that owns all cluster resources, and a **Node Manager** on every worker that launches and monitors **containers**, which are slices of CPU and memory. Each application gets its own **Application Master** in a container; it asks the NameNode where the data lives and requests containers near that data from the RM. For Spark in cluster mode, the driver runs inside the AM; in client mode the driver stays on the gateway and the AM only requests executors.
-
-### 3.6 Uber mode (a MapReduce idea worth knowing)
-
-**Definition:** in **uber mode**, a job that is *very small* runs entirely **inside the Application Master's own container**, instead of asking YARN for more containers. Allocating new containers takes seconds, which is wasted time for a tiny job.
-
-YARN uses uber mode only when all of these hold (from the Week 8 FAQ):
-
-| Check | Default limit |
-|---|---|
-| Uber mode switched on | `mapreduce.job.ubertask.enable = true` |
-| Map tasks | ≤ 9 |
-| Reduce tasks | 0 or 1 |
-| Input size | ≤ one HDFS block (128 MB) |
-| Resources | The work fits inside the AM's container |
-
-> ⚠️ **Precision:** the property names start with `mapreduce.`, and that's the clue: **uber mode is a MapReduce feature**. Spark on YARN doesn't use it. A Spark application always has a driver and asks for executors (even a tiny one). The closest Spark equivalent for small work is **local mode** (`master("local[*]")`).
-
-> 🎤 **Interview explanation:** Uber mode is a MapReduce-on-YARN optimization: if a job is tiny (a few map tasks, at most one reducer, input under one block), the Application Master runs the tasks inside its own container, which avoids the cost of allocating new containers. It's a MapReduce feature, not a Spark one; for small Spark work you'd use local mode instead.
-
-### 3.7 Watching your application: Resource Manager UI, Spark UI & History Server
-
-| Tool | Shows | Available |
-|---|---|---|
-| **Resource Manager UI** (YARN, port 8088 by default) | Every application on the cluster: status, queue, memory and vcores used | While the cluster runs |
-| **Spark UI** (driver, port 4040 by default) | One application in detail: Jobs, Stages, **Storage** (cached data), Environment, **Executors**, **SQL** (query plans) | **Only while the application is running** |
-| **Spark History Server** | The same Spark UI pages, rebuilt from event logs | **After the application finishes** (`spark.stop()`) |
-
-A running application doesn't appear in the History Server until it is stopped, and a stopped application has no live Spark UI. So you use the **Spark UI while it runs** and the **History Server afterwards**. In class, the Spark UI was reached through the Resource Manager UI by clicking the application's *ApplicationMaster* link.
-
-**Dynamic allocation** (enabled on the lab cluster): an application starts with a minimum number of executors (lab: 2) and Spark **adds executors when tasks are waiting and removes idle ones**, up to a maximum (lab: 10). When `orders_df.count()` ran on the 1.1 GB file, the Executors tab showed new executors joining to finish the 9 tasks faster. The switches are `spark.dynamicAllocation.enabled`, `spark.dynamicAllocation.minExecutors` and `spark.dynamicAllocation.maxExecutors`.
-
-> ⚠️ **Correction to my notes:** I wrote that "for every **job**, 2 executors are kicked off". The minimum applies to the **application**: executors stay allocated across all of its jobs, and Spark only scales between min and max as the backlog of tasks grows or executors sit idle.
-
-> 💡 **Lab tip:** the course's lab exposes the UIs through an SSH tunnel and the FoxyProxy browser extension (`ssh -ND 2222 <user>@<gateway>`). The Week 7 FAQ adds a simpler route: open the Resource Manager link the lab provides and click through to your application.
-
-> 📘 **Book insight (Ch 18 "Monitoring and Debugging"):** the History Server only works if the application wrote **event logs** while it ran: set `spark.eventLog.enabled=true` and `spark.eventLog.dir` to a shared location. When a job is slow, the book's routine is: check the **Jobs** tab for the slow job, drill into its **Stages** for skewed or slow tasks, then look at the **Executors** tab for memory, GC time and spills.
-
-> 🎤 **Interview explanation:** I use three tools. The **Resource Manager UI** shows every application on the YARN cluster and how much memory and vcores each uses. The **Spark UI** shows one running application in depth: jobs, stages, cached data in the Storage tab, executors and SQL plans. Once the application stops, its Spark UI disappears and I use the **History Server**, which rebuilds the same pages from event logs. With dynamic allocation on, the Executors tab also shows executors being added and removed as load changes.
-
-### 🎤 Interview explanation: the whole topic
-
-> **Q: "What happens when you submit a Spark application on YARN?"**
->
-> "Every Spark application has one **driver** and many **executors**. The driver runs my main code, builds the DAG and schedules tasks; executors run the tasks and cache data. On YARN, `spark-submit` asks the Resource Manager for an Application Master. The AM requests executor containers, YARN launches executors in them, and from then on the driver talks to the executors directly. In **client mode** the driver runs on my gateway machine, which suits notebooks and debugging. In **cluster mode** it runs inside the AM on the cluster, which is what we use in production."
-
-**Likely follow-ups**
-
-- **SparkSession vs SparkContext?**  
-  SparkContext is the RDD-level entry point; SparkSession (2.0+) wraps it together with SQL/Hive and is the single entry point today.
-- **What if an executor dies?**  
-  The driver reschedules its tasks elsewhere and lost partitions are recomputed from lineage (cached data on it must be rebuilt).
-- **What if the driver dies?**  
-  The application fails, because the driver holds the plan and scheduling state. In cluster mode YARN can retry the AM attempt.
-- **Who is the Application Master in Spark?**  
-  In cluster mode the driver runs inside the AM container. In client mode the driver is on the gateway node and the AM only requests executors.
-- **Does Spark use uber mode?**  
-  No. Uber mode is a MapReduce optimization; Spark always runs a driver plus executors (use local mode for small work).
-- **Where do you see a finished application's jobs?**  
-  In the Spark History Server, as long as event logging was enabled. The live Spark UI exists only while the app runs.
-
-### ✅ Key takeaways
-- **1 Driver + N Executors** per application; executors are private to that app.
-- Client mode = driver on the gateway (dev); cluster mode = driver in the YARN AM (prod).
-- YARN only hands out containers; once executors are up, driver ↔ executors talk directly.
-- YARN = **Resource Manager** (cluster-wide) + **Node Managers** (per worker) + one **Application Master** per app; containers are bounded by YARN's min/max size.
-- Uber mode is a MapReduce feature, not Spark's.
-- Spark UI while running → History Server after `spark.stop()`; dynamic allocation adds and removes executors with load.
-
-[⬆ Back to contents](#contents)
-
----
-
-## 4. Execution: Narrow/Wide, Jobs, Stages & Tasks
+## 3. Execution: Narrow/Wide, Jobs, Stages & Tasks
 
 > **Course:** Weeks 4, 7 · **Book:** Ch 2 (transformations), Ch 15 "How Spark Runs on a Cluster" (stages, tasks, pipelining, shuffle persistence)
 
 **In one line:** every **action** becomes a **job**; each job is cut into **stages** at every **shuffle**; each stage runs **one task per partition**.
 
-### 4.1 Narrow vs Wide transformations ⭐
+### 3.1 Narrow vs Wide transformations ⭐
 
 ![Narrow vs wide](assets/diagrams/20_narrow_vs_wide.png)
 <sub>✏️ [edit](assets/diagrams/20_narrow_vs_wide.excalidraw)</sub>
@@ -460,11 +261,11 @@ A running application doesn't appear in the History Server until it is stopped, 
 **Golden rules** ⭐
 1. **Minimize shuffles** = minimize wide transformations.
 2. **Filter early, shuffle late**: shrink the data with `filter`/`map` before any wide step.
-3. For lookups, use a **broadcast variable** instead of a join (see [Shared Variables](#8-shared-variables-broadcast--accumulators)).
+3. For lookups, use a **broadcast variable** instead of a join (see [Shared Variables](#7-shared-variables-broadcast--accumulators)).
 
 > 🎤 **Interview explanation:** In a **narrow** transformation (`map`, `filter`) each output partition depends on just **one** input partition, so no data moves and Spark pipelines the steps in memory. In a **wide** transformation (`reduceByKey`, `groupByKey`, `join`, `repartition`) an output partition needs data from **many** partitions, so Spark must **shuffle** across the network and write shuffle files to disk. Wide transformations are the expensive ones.
 
-### 4.2 Job → Stage → Task ⭐⭐
+### 3.2 Job → Stage → Task ⭐⭐
 
 ![Job stage task](assets/diagrams/21_job_stage_task.png)
 <sub>✏️ [edit](assets/diagrams/21_job_stage_task.excalidraw)</sub>
@@ -480,7 +281,7 @@ A running application doesn't appear in the History Server until it is stopped, 
 
 > 🎤 **Interview explanation:** Spark's execution hierarchy: **each action creates a job**; each job is split into **stages at shuffle boundaries**, so stages = wide transformations + 1; and **each stage runs one task per partition** in parallel. So two actions on a pipeline with one `reduceByKey` over 8 partitions gives two jobs of two stages with 8 tasks each, minus any stages Spark can skip.
 
-### 4.3 Stages in detail
+### 3.3 Stages in detail
 
 ![Word count stages](assets/diagrams/22_stages_wordcount.png)
 <sub>✏️ [edit](assets/diagrams/22_stages_wordcount.excalidraw)</sub>
@@ -490,13 +291,13 @@ A running application doesn't appear in the History Server until it is stopped, 
 - **ResultStage**: reads the shuffled data and produces the final result.
 - Stages run **one after another**; tasks **within** a stage run **in parallel**.
 
-> 📘 **Book insight (Ch 15), shuffle persistence:** because shuffle files stay on disk, if you run **another action** on the same data, Spark **reuses** them instead of redoing the earlier stages. In the Spark UI those stages show as **"skipped"**. This automatic reuse is *not* the same as caching (see [Caching](#7-caching--persistence)).
+> 📘 **Book insight (Ch 15), shuffle persistence:** because shuffle files stay on disk, if you run **another action** on the same data, Spark **reuses** them instead of redoing the earlier stages. In the Spark UI those stages show as **"skipped"**. This automatic reuse is *not* the same as caching (see [Caching](#6-caching--persistence)).
 
 > 📘 **Book insight (Ch 15, 19), how many partitions?** A common rule of thumb is **2–3 tasks per CPU core** in the cluster. Too few partitions leaves cores idle; far too many adds scheduling overhead and tiny files.
 
 > 🎤 **Interview explanation:** A **stage** is a set of tasks that run without a shuffle. The stage before a shuffle is a **ShuffleMapStage** that writes shuffle files to local disk; the final stage is the **ResultStage** that reads them and produces the result. Stages run in sequence; tasks within a stage run in parallel. Because shuffle files persist, a second action can reuse them, which shows up as **skipped stages** in the UI.
 
-### 4.4 Worked example: how many tasks does `df.distinct().count()` run? ⭐
+### 3.4 Worked example: how many tasks does `df.distinct().count()` run? ⭐
 
 ![distinct count stages](assets/diagrams/54_distinct_count_stages.png)
 <sub>✏️ [edit](assets/diagrams/54_distinct_count_stages.excalidraw)</sub>
@@ -514,7 +315,7 @@ So the flow is **9 tasks → 200 tasks → 1 task**. Two things to notice:
 - **Any wide transformation on a DataFrame produces 200 shuffle partitions by default**, whether your data is 2 MB or 2 TB. Tune `spark.sql.shuffle.partitions` to the data size.
 - The local distinct in stage 1 is what makes this cheap: each 128 MB partition collapsed to just 68,883 unique rows before the shuffle.
 
-> 💡 **Why the numbers in your own UI may differ:** depending on the Spark version and plan, the final count is sometimes folded into the 200-task stage (the Week 7 FAQ counts 9 + 200 = 209 tasks). On Spark 3.x, **Adaptive Query Execution (AQE)** is on by default and **coalesces** small shuffle partitions after the shuffle, so you may see far fewer than 200 tasks, e.g. a single partition for a tiny result. That's also why two shuffles in one query don't always add up to 200 + 200 tasks.
+> 💡 **Why the numbers in your own UI may differ:** depending on the Spark version and plan, the final count is sometimes folded into the 200-task stage (the Week 7 FAQ counts 9 + 200 = 209 tasks). On Spark 3.x, **Adaptive Query Execution (AQE)** is on by default and **coalesces** small shuffle partitions after the shuffle, so you may see far fewer than 200 tasks, e.g. a single partition for a tiny result. That's also why two shuffles in one query don't always add up to 200 + 200 tasks. The Week 9 FAQ adds two more reasons a `groupBy` may not show 200 tasks: nothing runs until an action, and `show()` only computes enough to display a few rows.
 
 > 🎤 **Interview explanation:** For `distinct().count()` on a 1.1 GB file, Spark first runs one task per input partition, 9 here, and each does a local distinct to shrink the data. Then it shuffles by row hash into 200 partitions, the default `spark.sql.shuffle.partitions`, where each task finishes the global distinct and counts its rows. A final single task adds the partial counts. So it's roughly 9, then 200, then 1 task. On Spark 3, AQE may coalesce those 200 shuffle partitions into fewer.
 
@@ -545,13 +346,13 @@ So the flow is **9 tasks → 200 tasks → 1 task**. Two things to notice:
 
 ---
 
-## 5. Key RDD Operations & Pair RDDs
+## 4. Key RDD Operations & Pair RDDs
 
 > **Course:** Week 4 · **Book:** Ch 12 "Resilient Distributed Datasets", Ch 13 "Advanced RDDs" (key-value aggregations)
 
 **In one line:** know which operations **shuffle**, which return to the **driver**, and always prefer **`reduceByKey`** over **`groupByKey`**.
 
-### 5.1 Word count, the "hello world"
+### 4.1 Word count, the "hello world"
 
 ```python
 rdd    = spark.sparkContext.textFile("/data/input.txt")    # Stage 1 begins
@@ -563,7 +364,7 @@ counts.saveAsTextFile("/data/output")                      # ACTION → Job 1
 
 > 🎤 **Interview explanation:** Word count shows the whole model: `textFile` reads lines, `flatMap` splits them into words, `map` makes `(word, 1)` pairs, `reduceByKey` sums the counts per word, and the action saves the result. Everything up to `map` is **one stage**; `reduceByKey` introduces a **shuffle and a second stage**.
 
-### 5.2 `parallelize()`: test logic on small data
+### 4.2 `parallelize()`: test logic on small data
 
 ```python
 nums = sc.parallelize(range(1, 11), numSlices=4)   # any Python iterable
@@ -573,14 +374,14 @@ nums.getNumPartitions()                            # → 4
 
 > 🎤 **Interview explanation:** `parallelize` turns a **local Python collection on the driver** into a distributed RDD, optionally with a chosen number of partitions. It's mainly used to **test logic on small samples** before pointing the same code at real data with `textFile` or a DataFrame reader.
 
-### 5.3 Pair RDDs
+### 4.3 Pair RDDs
 
 An RDD of **2-element tuples**, e.g. `("hello", 1)`. `reduceByKey`, `groupByKey`, `sortByKey` and `join` work **only** on pair RDDs.
 ⚠️ A pair RDD is not a Python `dict`: a dict has unique keys, a pair RDD can repeat them.
 
 > 🎤 **Interview explanation:** A **pair RDD** is an RDD of **key-value tuples**. It unlocks the by-key operations (`reduceByKey`, `groupByKey`, `sortByKey`, `join`) that partition and aggregate by key. Unlike a Python dict, **keys can repeat** across the RDD.
 
-### 5.4 `reduce()` vs `reduceByKey()` ⭐
+### 4.4 `reduce()` vs `reduceByKey()` ⭐
 
 | | `reduce()` | `reduceByKey()` |
 |---|---|---|
@@ -596,7 +397,7 @@ sc.parallelize([("a",1),("b",1),("a",1)]).reduceByKey(lambda x,y: x+y)  # → RD
 
 > 🎤 **Interview explanation:** `reduce` is an **action**: it combines all elements into **one value** and returns it to the driver. `reduceByKey` is a **wide transformation** on a pair RDD: it combines values **per key** and returns a new **distributed RDD**, so processing can continue in parallel.
 
-### 5.5 `reduceByKey()` vs `groupByKey()` ⭐⭐
+### 4.5 `reduceByKey()` vs `groupByKey()` ⭐⭐
 
 ![reduceByKey vs groupByKey](assets/diagrams/23_rbk_vs_gbk.png)
 <sub>✏️ [edit](assets/diagrams/23_rbk_vs_gbk.excalidraw)</sub>
@@ -620,7 +421,7 @@ avg = (pairs.aggregateByKey((0, 0),
 
 > 🎤 **Interview explanation:** Both group data by key, but `reduceByKey` does a **map-side combine** first, aggregating within each partition before the shuffle, so far less data crosses the network. `groupByKey` ships **every value** and builds the full list on one executor, which can cause **out-of-memory** errors on skewed keys. I default to `reduceByKey`, or `aggregateByKey` when the result type differs.
 
-### 5.6 Other operations you'll use daily
+### 4.6 Other operations you'll use daily
 
 | Operation | Type | Note |
 |---|---|---|
@@ -659,13 +460,13 @@ avg = (pairs.aggregateByKey((0, 0),
 
 ---
 
-## 6. Partitioning: parallelism, `repartition()` & `coalesce()`
+## 5. Partitioning: parallelism, `repartition()` & `coalesce()`
 
 > **Course:** Week 4 · **Book:** Ch 13 "Advanced RDDs" (coalesce, repartition, custom partitioning), Ch 19 "Performance Tuning"
 
 **In one line:** partitions = units of parallelism. Use **`repartition`** to increase or balance them (full shuffle), and **`coalesce`** to reduce them cheaply (no full shuffle).
 
-### 6.1 How many partitions do I have?
+### 5.1 How many partitions do I have?
 
 | Function | Meaning |
 |---|---|
@@ -678,7 +479,7 @@ avg = (pairs.aggregateByKey((0, 0),
 
 > 🎤 **Interview explanation:** The initial partition count comes from the **input**: files on HDFS get **one partition per block**, with a default minimum of **two** for `textFile`, and `parallelize` uses `defaultParallelism`, typically the total cores. You check it with `getNumPartitions()`. A good target is **2–3 tasks per CPU core**.
 
-### 6.2 `repartition()` vs `coalesce()` ⭐
+### 5.2 `repartition()` vs `coalesce()` ⭐
 
 ![repartition vs coalesce](assets/diagrams/24_repartition_vs_coalesce.png)
 <sub>✏️ [edit](assets/diagrams/24_repartition_vs_coalesce.excalidraw)</sub>
@@ -725,13 +526,13 @@ avg = (pairs.aggregateByKey((0, 0),
 
 ---
 
-## 7. Caching & Persistence
+## 6. Caching & Persistence
 
-> **Course:** Week 4 (DataFrames & tables: Week 7, see Spark SQL §10) · **Book:** Ch 19 "Performance Tuning" (temporary data storage / caching)
+> **Course:** Week 4 (DataFrames & tables: Week 7, see [Tables & Caching §3](06_Tables_Catalog_and_Caching.md#3-caching-dataframes--spark-tables)) · **Book:** Ch 19 "Performance Tuning" (temporary data storage / caching)
 
 **In one line:** every action re-runs the DAG from the start. **`cache()` / `persist()`** keep an RDD you reuse, so the next action reads it instead of recomputing it.
 
-### 7.1 The problem: multiple actions
+### 6.1 The problem: multiple actions
 
 ```python
 rdd2 = rdd1.map(...).filter(...)    # expensive
@@ -749,7 +550,7 @@ rdd2.take(5)                        # Job 2: runs the whole DAG AGAIN
 
 > 🎤 **Interview explanation:** Every **action re-executes the DAG** from the source. Spark automatically reuses **shuffle files** (that's why stages show as *skipped*), but anything computed by narrow transformations is **recomputed each time**. If an expensive dataset feeds several actions, that's wasted work unless you cache it.
 
-### 7.2 `cache()` vs `persist()`
+### 6.2 `cache()` vs `persist()`
 
 | | `cache()` | `persist(level)` |
 |---|---|---|
@@ -766,7 +567,7 @@ rdd2.persist(StorageLevel.MEMORY_AND_DISK)
 
 > 🎤 **Interview explanation:** `cache()` is `persist()` with the **default level**, memory-only for RDDs; `persist()` lets you **choose the level**. Both are **lazy**: data is stored the first time an action computes it, and `unpersist()` frees it. I cache right **after the expensive steps** and only when the data is reused by **more than one action**.
 
-### 7.3 Storage levels
+### 6.3 Storage levels
 
 | Level | Where | When |
 |---|---|---|
@@ -785,7 +586,7 @@ rdd2.persist(StorageLevel.MEMORY_AND_DISK)
 
 > 🎤 **Interview explanation:** Storage levels trade speed against memory and safety. **MEMORY_ONLY** is fastest, but partitions that don't fit are recomputed. **MEMORY_AND_DISK** spills them to disk instead. **Serialized** levels save memory at a CPU cost, **DISK_ONLY** is for tight memory, and the **_2** variants replicate for faster recovery. When unsure, I use MEMORY_AND_DISK.
 
-> 🔗 **Continued for DataFrames and tables:** Week 7 went much deeper into caching with DataFrames and Spark tables: what the Storage tab shows, why a cache sometimes isn't used, `CACHE TABLE`, `REFRESH TABLE` and the five `StorageLevel` flags. See [Spark SQL §10: Caching DataFrames & Spark Tables](02_Spark_SQL_and_DataFrames.md#10-caching-dataframes--spark-tables).
+> 🔗 **Continued for DataFrames and tables:** Week 7 went much deeper into caching with DataFrames and Spark tables: what the Storage tab shows, why a cache sometimes isn't used, `CACHE TABLE`, `REFRESH TABLE` and the five `StorageLevel` flags. See [Tables & Caching §3: Caching DataFrames & Spark Tables](06_Tables_Catalog_and_Caching.md#3-caching-dataframes--spark-tables).
 
 ### 🎤 Interview explanation: the whole topic
 
@@ -811,7 +612,7 @@ rdd2.persist(StorageLevel.MEMORY_AND_DISK)
 
 ---
 
-## 8. Shared Variables: Broadcast & Accumulators
+## 7. Shared Variables: Broadcast & Accumulators
 
 > **Course:** Week 4 · **Book:** Ch 14 "Distributed Shared Variables"
 
@@ -826,7 +627,7 @@ Normally every task gets its own copy of any variable used in a function, and ch
 | Copies | **One per executor** (not one per task) | **One** value on the driver |
 | Typical use | Lookup tables, small join tables, stop-word lists | Counters and sums: bad records, blank lines |
 
-### 8.1 Broadcast variables
+### 7.1 Broadcast variables
 
 ![Broadcast variable](assets/diagrams/26_broadcast_variable.png)
 <sub>✏️ [edit](assets/diagrams/26_broadcast_variable.excalidraw)</sub>
@@ -843,7 +644,7 @@ clean = words.filter(lambda w: w not in bc.value)      # read with .value
 
 > 🎤 **Interview explanation:** A **broadcast variable** is **read-only** data that the driver sends to **each executor once**, instead of shipping it with every task. It's ideal for lookup tables or reference data used inside transformations. You create it with `sc.broadcast()` and read it with `.value`.
 
-### 8.2 Broadcast join (map-side join) ⭐
+### 7.2 Broadcast join (map-side join) ⭐
 
 ![Broadcast join](assets/diagrams/27_broadcast_join.png)
 <sub>✏️ [edit](assets/diagrams/27_broadcast_join.excalidraw)</sub>
@@ -861,7 +662,7 @@ joined = orders_rdd.map(lambda o: (o[0], o[2], bc_cust.value.get(o[2])))
 
 > 🎤 **Interview explanation:** A **broadcast join** avoids shuffling a big table. When one side is **small**, Spark copies it in full to every executor, and each partition of the big table does a **local lookup**, so there's **no shuffle and no extra stage**. DataFrames do it automatically below a size threshold (10 MB by default), or you can hint it with `broadcast()`.
 
-### 8.3 Accumulators
+### 7.3 Accumulators
 
 ![Accumulator](assets/diagrams/28_accumulator.png)
 <sub>✏️ [edit](assets/diagrams/28_accumulator.excalidraw)</sub>
@@ -904,3 +705,5 @@ print(blank_lines.value)      # read on the driver only
 [⬆ Back to contents](#contents)
 
 ---
+
+**Next:** [02 · Spark on a Cluster](02_Spark_on_a_Cluster.md) →

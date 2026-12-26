@@ -2,7 +2,7 @@
 
 > [📒 Index](README.md) · Reference book: 📘 *Spark: The Definitive Guide* (Chambers & Zaharia)
 
-The higher-level APIs you'll use in almost every real Spark job: what DataFrames, Spark SQL and Datasets are, why they're faster than RDDs, how SparkSessions work, every way to create a DataFrame, how to read data with the right schema (nested data, dates, read modes), everyday column transformations, how temp views, global temp views, managed tables and external tables work, the Spark catalog, caching DataFrames and tables, aggregations, window functions, and a log-analysis case study with pivot tables.
+The higher-level APIs you'll use in almost every real Spark job: what DataFrames, Spark SQL and Datasets are, why they're faster than RDDs, how SparkSessions work, every way to create a DataFrame, how to read data with the right schema (nested data, dates, read modes), everyday column transformations, how temp views, global temp views, managed tables and external tables work, the Spark catalog, caching DataFrames and tables, aggregations, window functions, a log-analysis case study with pivot tables, and how to write data well: save modes, partitioning and bucketing.
 
 ## Contents
 
@@ -19,6 +19,7 @@ The higher-level APIs you'll use in almost every real Spark job: what DataFrames
 - [11. Aggregations: simple & grouping](#11-aggregations-simple--grouping)
 - [12. Window functions](#12-window-functions)
 - [13. Case study: analysing server logs & pivot tables](#13-case-study-analysing-server-logs--pivot-tables)
+- [14. Writing data: DataFrameWriter, partitioning & bucketing](#14-writing-data-dataframewriter-partitioning--bucketing)
 
 ---
 
@@ -2027,5 +2028,262 @@ Now the columns come out January → December instead of alphabetically. But the
 - `date_format`: `MMMM` = January, `MMM` = Jan, `MM` = 01, `M` = 1.
 - Sort months by the zero-padded number, not the name.
 - Pivot = `groupBy(rows).pivot(col, [values]).agg(...)`; explicit values = no extra job + chosen order, but must match exactly.
+
+[⬆ Back to contents](#contents)
+
+---
+
+## 14. Writing data: DataFrameWriter, partitioning & bucketing
+> **Course:** Week 9 · **Book:** Ch 9 "Data Sources" (save modes, partitioning, bucketing, managing file size), Ch 19 "Performance Tuning" (table partitioning, bucketing, number of files)
+
+**In one line:** how you **write** data decides how fast everyone can **read** it later. Choose a good format, partition by columns people filter on, bucket by high-cardinality join or filter keys, and write a sensible number of files.
+
+### 14.1 The Spark workflow and where data comes from
+
+Every Spark job follows the same three steps: **read** into a DataFrame → **transform** → **write** to a target. You can't leave results on screen; something downstream needs them.
+
+| Source type | Examples | How Spark gets the data |
+|---|---|---|
+| **Internal** (storage Spark reads natively) | HDFS, Amazon S3, Azure ADLS Gen2, Google Cloud Storage | Directly, with `spark.read` |
+| **External** (systems with their own storage) | Oracle, MySQL, Cassandra, MongoDB, Snowflake | Needs a connector (e.g. JDBC) and connection settings |
+
+Two ways to process external data:
+
+1. **Ingest into the data lake first** (with tools like Azure Data Factory or Informatica, or a Spark JDBC job), then process the lake copy with Spark. This is the usual choice: the source database isn't hit by every query, and the data gets stored in an efficient format.
+2. **Connect from Spark directly** (`spark.read.format("jdbc")...`). Simpler for small or one-off reads, but every run puts load on the source system.
+
+> 🎤 **Interview explanation:** A Spark job reads data into a DataFrame, transforms it, and writes the result to a target. Internal sources like HDFS, S3, ADLS or GCS are read natively; external systems like MySQL, Oracle or MongoDB need a connector. For external data I usually ingest it into the lake first and process it there, so the source database isn't queried by every job; direct JDBC reads are fine for small or occasional loads.
+
+### 14.2 The DataFrameWriter: formats and paths
+
+```python
+orders_df.write \
+    .format("csv") \
+    .mode("overwrite") \
+    .option("path", "/user/itv006277/sparkwriterdemo1") \
+    .save()                     # or .save("/user/itv006277/sparkwriterdemo1")
+```
+
+- `df.write` returns a **DataFrameWriter**, the writing counterpart of the `DataFrameReader` from [§5](#5-reading-data--defining-schemas).
+- You give a **folder**, not a file name. Spark writes **one file per partition** into that folder (9 partitions → 9 `part-...` files) plus a `_SUCCESS` marker.
+- With no `.format(...)`, Spark writes **Parquet**, its default (the class's `sparkwriterdemo2`).
+
+| Format | Verdict | Why |
+|---|---|---|
+| **Parquet** | ✅ Best default for Spark | Columnar, compressed, schema embedded (read straight from the file footer, no inference) |
+| **ORC** | ✅ Also very good | Columnar and compressed; popular with Hive |
+| **CSV** | ⚠️ For exchanging data, not storage | Row-based text, no types, larger and slower to scan |
+| **JSON** | ⚠️ Bulky | Repeats every column name in every record |
+| **Avro** | Row-based, good for streaming and messaging | Needs the separate `spark-avro` package (e.g. `--packages org.apache.spark:spark-avro_2.12:<version>`) |
+
+> 🎤 **Interview explanation:** `df.write` gives a DataFrameWriter where I set the format, save mode, options and a folder path. Spark writes one file per partition into that folder, plus a `_SUCCESS` marker. Without a format, Spark writes Parquet, which is the best choice for analytics because it's columnar, compressed and carries its schema. CSV and JSON are for interchange; Avro needs the extra spark-avro package.
+
+### 14.3 Save modes ⭐
+
+| Mode | If the folder already exists | If it doesn't |
+|---|---|---|
+| `errorIfExists` (**default**) | **Fails** with `PATH_ALREADY_EXISTS` | Writes |
+| `overwrite` | Deletes the existing contents, then writes | Writes |
+| `append` | **Adds** new files next to the existing ones | Writes |
+| `ignore` | Does **nothing**, silently | Writes |
+
+Checked on Spark 3.5 with a 3-partition DataFrame: `overwrite` → 3 files; `ignore` → still 3; `append` → 6; no mode → `AnalysisException: [PATH_ALREADY_EXISTS]`.
+
+> 💡 `overwrite` on a partitioned folder deletes **every** partition by default. To replace only the partitions present in the new data, set `spark.sql.sources.partitionOverwriteMode=dynamic`.
+
+> 🎤 **Interview explanation:** There are four save modes. The default, errorIfExists, fails if the target folder exists. Overwrite replaces it, append adds new files, and ignore silently does nothing. With partitioned data I switch `partitionOverwriteMode` to dynamic, so an overwrite replaces only the partitions being written rather than the whole table.
+
+### 14.4 `partitionBy`: one folder per value ⭐⭐
+
+![partitionBy layout](assets/diagrams/55_partitionby_layout.png)
+<sub>✏️ [edit](assets/diagrams/55_partitionby_layout.excalidraw)</sub>
+
+**Definition:** `partitionBy(col)` organizes the output into **one sub-folder per distinct value** of the column, so later queries that filter on that column can read only the matching folders.
+
+```python
+orders_df.write \
+    .format("csv") \
+    .mode("overwrite") \
+    .partitionBy("order_status") \
+    .option("path", "/user/itv006277/partition_demo_output1") \
+    .save()
+```
+
+```
+partition_demo_output1/
+├── order_status=CLOSED/           part-00000.csv … part-00008.csv
+├── order_status=COMPLETE/         part-00000.csv … part-00008.csv
+├── … 9 folders, one per order status
+```
+
+**How many files?** In class: 9 distinct statuses → **9 folders**, and the DataFrame had 9 partitions → **9 files in every folder**. Every task writes one file into each folder whose value appears in its partition, so files per folder = the number of partitions containing that value (up to **partitions × values** files in total).
+
+**The partition column leaves the data files.** Its value is stored in the folder name (`order_status=CLOSED`) instead. When you read the folder back, Spark adds it as a column again, at the **end** of the schema. I checked: a line inside a CLOSED file has only the other three columns, and the read schema ended with `order_status`.
+
+Partitioning on **two levels** creates nested folders:
+
+```python
+customers_final_df.write.format("parquet").mode("overwrite") \
+    .partitionBy("customer_state", "customer_city") \
+    .option("path", "/user/itv006277/partition_demo_output2").save()
+# customer_state=CA/customer_city=Los Angeles/…   (50 states → 50 top folders; a state with 20 cities → 20 sub-folders)
+```
+
+> 🎤 **Interview explanation:** `partitionBy` writes one sub-folder per distinct value of the chosen column, named `column=value`, and removes that column from the data files because the folder name holds it; Spark adds it back when reading. Each task writes a file into every folder its rows belong to, so the number of files per folder depends on the DataFrame's partitions, not on the number of values. You can partition on several columns to get nested folders, like state and then city.
+
+### 14.5 Partition pruning ⭐⭐
+
+![Partition pruning](assets/diagrams/56_partition_pruning.png)
+<sub>✏️ [edit](assets/diagrams/56_partition_pruning.excalidraw)</sub>
+
+**Definition:** **partition pruning** means Spark reads **only the folders that can match** a filter on a partition column and skips the rest, before any task opens a file.
+
+| Query on the partitioned orders | Effect |
+|---|---|
+| `where order_status = 'CLOSED'` | Reads **1 of 9** folders |
+| `where cust_id = 8827` | No pruning: `cust_id` isn't a partition column, so **all** folders are scanned |
+| `where order_status = 'CLOSED' and cust_id = 8827` | Prunes to 1 folder, then filters `cust_id` inside it; the order of the conditions doesn't matter |
+
+**You don't need the first-level key.** My notes cover this, and I tested it on Spark 3.5. With `partitionBy("state", "city")`, every leaf folder is registered as one partition carrying **all** its values (`state=OR, city=Portland`). For `where city = 'Portland'`, Catalyst turns the condition into a **partition filter** and checks it against every partition's values, so the plan shows `PartitionFilters: [city = Portland]` and Spark reads only `state=OR/city=Portland` and `state=ME/city=Portland`. Unlike a composite B-tree index in a database, there's no "leftmost key" rule, because nothing is walked from the top down.
+
+Adding the first-level key still helps:
+1. **Correctness:** a city name can exist in several states (Portland, OR and Portland, ME).
+2. **Less metadata work:** without it, Spark checks the values of **every** partition. With thousands, that check (metastore lookup or file listing) becomes the slow part.
+
+> 💡 You can see pruning in `df.explain()` (`PartitionFilters: [...]` in the `FileScan` line) and in the SQL tab of the Spark UI ("number of files read"). The Week 9 FAQ's example: filtering `customer_state = 'NY'` read **1 file**, because all NY rows had been written by one task into one file.
+
+> 🎤 **Interview explanation:** Partition pruning means Spark reads only the folders whose partition values match the filter, which you see as `PartitionFilters` in the plan. Filtering on a non-partition column gets no pruning. With multi-level partitioning, a filter on the second key alone still prunes, because each partition carries its full set of values and Spark checks the filter against all of them; there's no leftmost-prefix rule like a B-tree index. Adding the first key still reduces the partitions to check and avoids ambiguous values.
+
+### 14.6 Choosing partition columns
+
+| ✅ Good partition column | ❌ Bad partition column |
+|---|---|
+| **Frequently filtered** by the people and jobs that read the data | Rarely filtered (you pay the layout cost for nothing) |
+| **Low cardinality**: tens to a few thousand values (status, country, date) | **High cardinality** (customer_id, order_id): millions of tiny folders and files |
+| Evenly distributed | Heavily skewed (one huge folder, many tiny ones) |
+
+Too many partition values creates the **small-files problem** (see [Performance Tuning §5.5](03_Performance_Tuning.md#55-many-files-the-open-cost-decides-)): slow listings, NameNode pressure, inefficient reads. To avoid writing *tasks × values* files, repartition by the partition column first, so each value is handled by one task:
+
+```python
+df.repartition("order_status").write.partitionBy("order_status").parquet(path)
+# checked on Spark 3.5: 3 files per folder → 1 file per folder
+```
+
+> 📘 **Book insight (Ch 9):** the book presents partitioning as the most important way to speed up reads in a data lake, because whole folders get skipped. It warns against partitioning on high-cardinality columns, since every write task can create a file in every partition and you end up with huge numbers of small files.
+
+> 🎤 **Interview explanation:** I partition on columns that consumers filter on often and that have low to moderate cardinality, such as date, country or status. High-cardinality columns like customer ID create millions of tiny folders and files. Before writing I usually repartition by the partition column so each value is written by one task, giving one file per folder instead of tasks times values.
+
+### 14.7 `bucketBy`: a fixed number of hash buckets ⭐⭐
+
+![Bucketing](assets/diagrams/57_bucketing_hash.png)
+<sub>✏️ [edit](assets/diagrams/57_bucketing_hash.excalidraw)</sub>
+
+For **high-cardinality** columns like `customer_id`, partitioning would create far too many folders. **Bucketing** fixes the number of groups up front instead: each row goes into one of **N buckets** according to a **hash of the column**.
+
+```python
+customers_final_df.write \
+    .format("parquet") \
+    .mode("overwrite") \
+    .bucketBy(4, "customer_id") \
+    .saveAsTable("itv006277_bucketingdb.customersnew")
+```
+
+| Point | Detail |
+|---|---|
+| Inputs | **Number of buckets** + **bucketing column(s)**, both fixed when writing |
+| Placement | `bucket = pmod(hash(customer_id), 4)`: the same value always lands in the same bucket |
+| Lookup | A query for one value only needs that value's bucket |
+| Must use | `saveAsTable(...)`: the bucket spec is stored in the **catalog**. `save()` fails: *"'save' does not support bucketBy right now"* |
+| Files | Each write task writes up to one file per bucket. Checked: 3 partitions × 4 buckets = **12 files**; the class's 2 GB example: 16 partitions × 4 buckets = **64 files** |
+| `sortBy(col)` | Also sorts rows **within** each bucket, which helps joins and range filters on that column (Week 9 FAQ) |
+
+**Why a hash table is fast** (Week 9 FAQ): a normal list is searched item by item. A hash function turns the key straight into a slot number, so you jump directly to where the value must be. Bucketing applies the same idea to files: the hash tells Spark which bucket file holds a key.
+
+> ⚠️ **Correction (course notes and my notes):** both describe the hash as plain modulo (`9 % 4 = 1`, so record 9 is in bucket 1). Spark uses a **Murmur3 hash, then modulo**: `pmod(hash(col), numBuckets)`. I checked on Spark 3.5: id **9** → bucket 1 (matches by coincidence), but id **10** → bucket **1**, not 10 % 4 = 2. Modulo is the right intuition; the exact bucket isn't predictable by hand.
+
+> ⚠️ **Correction (Week 9 FAQ Q9, and the course summary):** they say bucketing requires a **managed** table. The real requirement is **`saveAsTable`**, so the bucket spec can live in the catalog; the table can be **external**. I wrote `bucketBy(4, …).option("path", …).saveAsTable(...)` on Spark 3.5 and `DESCRIBE EXTENDED` showed `Type: EXTERNAL, Num Buckets: 4`. The FAQ's own Q4 example uses `.option("path", "orders201").saveAsTable(...)`, which is an external table. (The book, written for Spark 2.x, also says "Spark-managed tables" only.)
+
+> 🎤 **Interview explanation:** Bucketing splits data into a fixed number of buckets using a hash of a column, `pmod(murmur3(col), N)`, so the same key always lands in the same bucket file. It suits high-cardinality columns like customer ID where partitioning would create millions of folders. It needs `saveAsTable` so the bucket spec is stored in the catalog, though the table can be external. Each write task writes a file per bucket, so I control the input partitions, and `sortBy` can sort within buckets.
+
+### 14.8 What bucketing buys you: joins and bucket pruning ⭐
+
+![Bucketed join](assets/diagrams/58_bucketed_join.png)
+<sub>✏️ [edit](assets/diagrams/58_bucketed_join.excalidraw)</sub>
+
+**1. Joins without a shuffle (the big win).** A join normally shuffles both tables so matching keys meet in the same task. If **both** tables are bucketed on the join key with the **same number of buckets**, matching keys are already in buckets with the same number, so Spark joins bucket 0 with bucket 0, bucket 1 with bucket 1, and so on. **No shuffle.** Checked on Spark 3.5 with broadcast joins switched off: two tables bucketed 4 ways on `order_id` joined with **no `Exchange`**; joining one bucketed and one plain table needed **1 `Exchange`**. For tables joined over and over (facts and dimensions on the same key), you pay the shuffle **once**, at write time.
+
+**2. Bucket pruning (skipping data).** For `where customer_id = 10`, Spark can read only the bucket that `10` hashes to, which the plan shows as `SelectedBucketsCount: 1 out of 4`.
+
+> ⚠️ **Correction / version note (course summary):** the summary says the `customer_id = 10` query "results in significant performance gains as only one file will be scanned". On **Spark 3.1+ with default settings**, a plain filter query doesn't get this: `spark.sql.sources.bucketing.autoBucketedScan.enabled` (default `true`) switches the bucketed scan off when the query has no join or aggregation that benefits from it. On Spark 3.5 the plan showed `Bucketed: false (disabled by query planner)`; only after setting that property to `false` did it show `SelectedBucketsCount: 1 out of 4`. Bucketing's reliable benefit today is **joins and aggregations**; check `explain()` before counting on pruning for filters.
+
+> 📘 **Book insight (Ch 9 and Ch 19):** the book describes bucketing as a way to **co-locate** data that will be joined or aggregated together, so Spark can avoid expensive shuffles, and suggests it for high-cardinality columns where partitioning would create too many folders. Both tables need compatible bucketing (same column, same bucket count) for a shuffle-free join.
+
+> 🎤 **Interview explanation:** Bucketing's main benefit is shuffle-free joins: if both tables are bucketed on the join key with the same number of buckets, Spark joins bucket to bucket without an Exchange, which I've confirmed in the plan. It can also prune buckets for equality filters, but since Spark 3.1 auto bucketed scan disables the bucketed scan for simple filter queries, so I verify it in `explain()` rather than assume it. Bucketing pays off for large tables that are repeatedly joined or aggregated on the same key.
+
+### 14.9 Partitioning + bucketing together
+
+![Partitioning and bucketing](assets/diagrams/59_partition_bucket.png)
+<sub>✏️ [edit](assets/diagrams/59_partition_bucket.excalidraw)</sub>
+
+```python
+orders_df.write.format("parquet").mode("overwrite") \
+    .partitionBy("order_status") \
+    .bucketBy(4, "order_id") \
+    .saveAsTable("db.orders_part_bucket")
+# order_status=CLOSED/   bucket files 00000 … 00003 (per write task)
+# order_status=COMPLETE/ …
+```
+
+Two levels of skipping: **partition folders** for the low-cardinality filter column (`order_status`), and **bucket files** inside each folder for the high-cardinality key (`order_id`).
+
+The layout is always **folders first, then files**: partitioning creates folders, bucketing creates files, and files can go inside folders but not the other way round. That's what the course means by "bucketing followed by partitioning isn't possible". In code, the order in which you call `partitionBy` and `bucketBy` doesn't matter.
+
+> 🎤 **Interview explanation:** Partitioning and bucketing combine well: partition by a low-cardinality filter column so whole folders are skipped, and bucket by a high-cardinality key so each folder holds a fixed number of bucket files that help joins. Partitions are always folders and buckets are files inside them, which is why the layout is partition first, then bucket, however the methods are ordered in code.
+
+### 14.10 Controlling the number and size of output files ⭐
+
+Spark writes **one file per partition** (per folder, if partitioned). So the DataFrame's partitions right before the write decide the files:
+
+```python
+df.repartition(5).write.parquet(path)                       # 5 evenly sized files (shuffle)
+df.coalesce(5).write.parquet(path)                          # merge without a shuffle, but sizes may be uneven
+df.repartition("state").write.partitionBy("state")...       # ~1 file per partition folder
+df.write.option("maxRecordsPerFile", 1_000_000).parquet(path)   # cap rows per file
+```
+
+**Choosing the count (Week 9 FAQ Q8):** aim for **~128 MB per file** (128 MB–1 GB is fine).
+1. Estimate the size on disk: write once to a temp path and check with `hadoop fs -du -h /tmp/test_output`; that's the real compressed size.
+2. `num_files = ceil(total size / 128 MB)`, e.g. 640 MB → **5**.
+3. `df.repartition(5).write...`, then check the file sizes and adjust. Compression, Parquet row-group size (`parquet.block.size`, 128 MB by default) and skew all move the result.
+
+Why ~128 MB: much smaller files cause the small-files problem; much bigger ones give fewer splits and less parallelism for the next reader.
+
+> 📘 **Book insight (Ch 9, "Managing File Size"):** the book calls managing file size a key part of writing data: too many small files hurt metadata handling and reads, very large files hurt parallelism. It points to `maxRecordsPerFile` as the simplest way to cap file size from the writer.
+
+> 🎤 **Interview explanation:** Spark writes one file per partition, or per partition folder, so I control output files by repartitioning before the write. I estimate the dataset's size on disk, divide by about 128 MB to get the file count, `repartition(n)` and check the actual sizes afterwards. For partitioned writes I repartition by the partition column, and `maxRecordsPerFile` caps very large files. The goal is files big enough to avoid the small-files problem but small enough to keep reads parallel.
+
+### 🎤 Interview explanation: the whole topic
+
+> **Q: "How do you write data in Spark so that it's fast to read later?"**
+>
+> "I write with the DataFrameWriter: Parquet by default, a deliberate save mode, and a folder path. If consumers filter on a low-cardinality column such as date or status, I `partitionBy` it, so each value gets a folder and queries prune to the folders they need, even when filtering on a second-level key alone. For high-cardinality keys that are joined repeatedly, I `bucketBy` a fixed number of buckets with `saveAsTable`; tables bucketed the same way on the join key join without a shuffle, though bucket pruning for plain filters is disabled by default in Spark 3.1+. Finally I control file counts by repartitioning before the write, aiming for around 128 MB per file and one file per partition folder, to avoid the small-files problem."
+
+**Likely follow-ups**
+
+- **Partitioning vs bucketing?**  
+  Partitioning = folders per value, for low-cardinality filter columns (pruning). Bucketing = a fixed number of hash files, for high-cardinality join keys (shuffle-free joins).
+- **Why does each partition folder have 9 files?**  
+  Each of the DataFrame's 9 partitions writes its rows for that value into its own file. Repartition by the partition column for one file per folder.
+- **Does bucketing need a managed table?**  
+  It needs `saveAsTable` (the bucket spec lives in the catalog); the table can be external with `option("path", ...)`.
+- **What's the default save mode?**  
+  `errorIfExists`.
+
+### ✅ Key takeaways
+- Write = format (Parquet by default) + mode (default `errorIfExists`) + folder; one file per partition.
+- `partitionBy`: folders per value, partition column moved into the folder name; prune by any partition key; low cardinality + frequent filters.
+- `bucketBy`: `pmod(murmur3(col), N)` buckets via `saveAsTable` (managed or external); shuffle-free joins; filter pruning is off by default in Spark 3.1+.
+- Partition → folders, bucket → files inside them.
+- Control output files with `repartition` / `coalesce` / `maxRecordsPerFile`; aim for ~128 MB files.
 
 [⬆ Back to contents](#contents)

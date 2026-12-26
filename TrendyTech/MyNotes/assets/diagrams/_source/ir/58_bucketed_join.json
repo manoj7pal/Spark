@@ -1,0 +1,105 @@
+{
+ "title": "Joining two tables bucketed the same way: no shuffle",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "a0",
+   "label": "orders\nbucket 0",
+   "color": "blue"
+  },
+  {
+   "id": "a1",
+   "label": "orders\nbucket 1",
+   "color": "blue"
+  },
+  {
+   "id": "a2",
+   "label": "orders\nbucket 2",
+   "color": "blue"
+  },
+  {
+   "id": "a3",
+   "label": "orders\nbucket 3",
+   "color": "blue"
+  },
+  {
+   "id": "j0",
+   "label": "join task 0",
+   "color": "green"
+  },
+  {
+   "id": "j1",
+   "label": "join task 1",
+   "color": "green"
+  },
+  {
+   "id": "j2",
+   "label": "join task 2",
+   "color": "green"
+  },
+  {
+   "id": "j3",
+   "label": "join task 3",
+   "color": "green"
+  },
+  {
+   "id": "c0",
+   "label": "customers\nbucket 0",
+   "color": "orange"
+  },
+  {
+   "id": "c1",
+   "label": "customers\nbucket 1",
+   "color": "orange"
+  },
+  {
+   "id": "c2",
+   "label": "customers\nbucket 2",
+   "color": "orange"
+  },
+  {
+   "id": "c3",
+   "label": "customers\nbucket 3",
+   "color": "orange"
+  }
+ ],
+ "edges": [
+  {
+   "from": "a0",
+   "to": "j0"
+  },
+  {
+   "from": "a1",
+   "to": "j1"
+  },
+  {
+   "from": "a2",
+   "to": "j2"
+  },
+  {
+   "from": "a3",
+   "to": "j3"
+  },
+  {
+   "from": "j0",
+   "to": "c0",
+   "back": true
+  },
+  {
+   "from": "j1",
+   "to": "c1",
+   "back": true
+  },
+  {
+   "from": "j2",
+   "to": "c2",
+   "back": true
+  },
+  {
+   "from": "j3",
+   "to": "c3",
+   "back": true
+  }
+ ],
+ "note": "Both tables bucketed on the join key with the same bucket count -> bucket i joins bucket i, no Exchange in the plan.\nIf only one side is bucketed, the other side must still be shuffled."
+}

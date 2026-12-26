@@ -1,0 +1,59 @@
+{
+ "title": "bucketBy(4, 'customer_id'): hash decides the bucket file",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "r",
+   "label": "Rows\ncustomer_id = 1, 2, 3, ... 12435",
+   "color": "gray"
+  },
+  {
+   "id": "h",
+   "label": "bucket = pmod(\n  murmur3_hash(customer_id), 4)",
+   "color": "purple"
+  },
+  {
+   "id": "b0",
+   "label": "bucket 0 file",
+   "color": "teal"
+  },
+  {
+   "id": "b1",
+   "label": "bucket 1 file\n(ids 9, 10, ...)",
+   "color": "teal"
+  },
+  {
+   "id": "b2",
+   "label": "bucket 2 file",
+   "color": "teal"
+  },
+  {
+   "id": "b3",
+   "label": "bucket 3 file",
+   "color": "teal"
+  }
+ ],
+ "edges": [
+  {
+   "from": "r",
+   "to": "h"
+  },
+  {
+   "from": "h",
+   "to": "b0"
+  },
+  {
+   "from": "h",
+   "to": "b1"
+  },
+  {
+   "from": "h",
+   "to": "b2"
+  },
+  {
+   "from": "h",
+   "to": "b3"
+  }
+ ],
+ "note": "Same value -> same bucket, every time. Not plain modulo: id 10 -> bucket 1 (10 % 4 would be 2).\nWritten with saveAsTable (managed or external). Files = write tasks x buckets."
+}

@@ -1,0 +1,41 @@
+{
+ "title": "Initial partitions of a file read, in four steps",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "s1",
+   "label": "1. Total read size\n= file bytes + files x 4 MB (openCostInBytes)\n100 MB + 1,000 x 4 MB = 4,100 MB",
+   "color": "gray"
+  },
+  {
+   "id": "s2",
+   "label": "2. Each core's share\n= max(4 MB, read size / defaultParallelism)\nmax(4, 4,100 / 2) = 2,050 MB",
+   "color": "purple"
+  },
+  {
+   "id": "s3",
+   "label": "3. Partition size (maxSplitBytes)\n= min(128 MB, core share)\nmin(128, 2,050) = 128 MB",
+   "color": "purple"
+  },
+  {
+   "id": "s4",
+   "label": "4. Partitions ~ read size / partition size\n4,100 / 128 = 32 partitions\n(each holds only ~3.2 MB of data)",
+   "color": "teal"
+  }
+ ],
+ "edges": [
+  {
+   "from": "s1",
+   "to": "s2"
+  },
+  {
+   "from": "s2",
+   "to": "s3"
+  },
+  {
+   "from": "s3",
+   "to": "s4"
+  }
+ ],
+ "note": "Example: 100 MB stored as 1,000 files, 2 cores (verified on Spark 3.5: 32 partitions). As one file it would be 2.\nNon-splittable files (gzip / snappy CSV) are always 1 partition each."
+}

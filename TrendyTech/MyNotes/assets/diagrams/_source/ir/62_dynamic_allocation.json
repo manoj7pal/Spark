@@ -1,0 +1,50 @@
+{
+ "title": "Dynamic allocation: executors follow the workload",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "a",
+   "label": "Start\nminExecutors\n(lab: 2)",
+   "color": "gray"
+  },
+  {
+   "id": "b",
+   "label": "Tasks waiting > 1 s\nrequest +1, +2,\n+4, +8 ...",
+   "color": "blue"
+  },
+  {
+   "id": "c",
+   "label": "Capped at\nmaxExecutors\n(lab: 10)",
+   "color": "purple"
+  },
+  {
+   "id": "d",
+   "label": "Executor idle 60 s\nreleased back\nto YARN",
+   "color": "teal"
+  },
+  {
+   "id": "e",
+   "label": "Back to\nminExecutors",
+   "color": "gray"
+  }
+ ],
+ "edges": [
+  {
+   "from": "a",
+   "to": "b"
+  },
+  {
+   "from": "b",
+   "to": "c"
+  },
+  {
+   "from": "c",
+   "to": "d"
+  },
+  {
+   "from": "d",
+   "to": "e"
+  }
+ ],
+ "note": "Shuffle files must survive removal: external shuffle service or shuffle tracking (Spark 3 default).\nExecutors holding cached data are not released by default."
+}

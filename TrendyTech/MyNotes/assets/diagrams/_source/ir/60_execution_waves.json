@@ -1,0 +1,50 @@
+{
+ "title": "81 partitions on 20 cores: five waves",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "w1",
+   "label": "Wave 1\n20 tasks\n10 s",
+   "color": "teal"
+  },
+  {
+   "id": "w2",
+   "label": "Wave 2\n20 tasks\n10 s",
+   "color": "teal"
+  },
+  {
+   "id": "w3",
+   "label": "Wave 3\n20 tasks\n10 s",
+   "color": "teal"
+  },
+  {
+   "id": "w4",
+   "label": "Wave 4\n20 tasks\n10 s",
+   "color": "teal"
+  },
+  {
+   "id": "w5",
+   "label": "Wave 5\n1 task\n19 cores idle",
+   "color": "red"
+  }
+ ],
+ "edges": [
+  {
+   "from": "w1",
+   "to": "w2"
+  },
+  {
+   "from": "w2",
+   "to": "w3"
+  },
+  {
+   "from": "w3",
+   "to": "w4"
+  },
+  {
+   "from": "w4",
+   "to": "w5"
+  }
+ ],
+ "note": "10.1 GB file = 81 partitions; 4 executors x 5 cores = 20 task slots; total ~48-50 s.\nFewer partitions than cores (12 on 20) wastes cores the other way. Aim for 2-3 tasks per core."
+}

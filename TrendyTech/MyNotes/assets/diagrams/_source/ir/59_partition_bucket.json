@@ -1,0 +1,50 @@
+{
+ "title": "Partitioning + bucketing: folders, then files",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "t",
+   "label": "db.orders_part_bucket\npartitionBy('order_status') + bucketBy(4, 'order_id')",
+   "color": "purple"
+  },
+  {
+   "id": "f1",
+   "label": "order_status=CLOSED/  (folder)",
+   "color": "blue"
+  },
+  {
+   "id": "f2",
+   "label": "order_status=COMPLETE/  (folder)",
+   "color": "blue"
+  },
+  {
+   "id": "b1",
+   "label": "bucket files 0-3\n(per write task)",
+   "color": "teal"
+  },
+  {
+   "id": "b2",
+   "label": "bucket files 0-3\n(per write task)",
+   "color": "teal"
+  }
+ ],
+ "edges": [
+  {
+   "from": "t",
+   "to": "f1"
+  },
+  {
+   "from": "t",
+   "to": "f2"
+  },
+  {
+   "from": "f1",
+   "to": "b1"
+  },
+  {
+   "from": "f2",
+   "to": "b2"
+  }
+ ],
+ "note": "Level 1: skip folders by order_status (low cardinality). Level 2: bucket files by order_id (high cardinality, joins).\nFiles can sit inside folders, never folders inside files."
+}

@@ -1,0 +1,50 @@
+{
+ "title": "partitionBy('order_status'): one folder per value",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "df",
+   "label": "orders_df\n9 partitions (1.1 GB)\nrows of every status in each partition",
+   "color": "gray"
+  },
+  {
+   "id": "w",
+   "label": ".write.partitionBy('order_status')\n.option('path', ...).save()",
+   "color": "purple"
+  },
+  {
+   "id": "c",
+   "label": "order_status=CLOSED/\n9 files\n(column removed from files)",
+   "color": "teal"
+  },
+  {
+   "id": "p",
+   "label": "order_status=PENDING/\n9 files",
+   "color": "teal"
+  },
+  {
+   "id": "m",
+   "label": "... 9 folders\n(one per distinct value)",
+   "color": "teal"
+  }
+ ],
+ "edges": [
+  {
+   "from": "df",
+   "to": "w"
+  },
+  {
+   "from": "w",
+   "to": "c"
+  },
+  {
+   "from": "w",
+   "to": "p"
+  },
+  {
+   "from": "w",
+   "to": "m"
+  }
+ ],
+ "note": "Files per folder = number of DataFrame partitions holding that value (here 9).\ndf.repartition('order_status') before writing -> 1 file per folder."
+}

@@ -1,0 +1,65 @@
+{
+ "title": "Partition pruning works on any partition key",
+ "direction": "TB",
+ "nodes": [
+  {
+   "id": "q",
+   "label": "WHERE city = 'Portland'\nPartitionFilters: [city = Portland]",
+   "color": "purple"
+  },
+  {
+   "id": "ca",
+   "label": "state=CA/city=LA\nskipped",
+   "color": "gray"
+  },
+  {
+   "id": "me",
+   "label": "state=ME/city=Portland\nREAD",
+   "color": "teal"
+  },
+  {
+   "id": "or",
+   "label": "state=OR/city=Portland\nREAD",
+   "color": "teal"
+  },
+  {
+   "id": "ta",
+   "label": "state=TX/city=Austin\nskipped",
+   "color": "gray"
+  },
+  {
+   "id": "td",
+   "label": "state=TX/city=Dallas\nskipped",
+   "color": "gray"
+  }
+ ],
+ "edges": [
+  {
+   "from": "q",
+   "to": "ca",
+   "dashed": true,
+   "noHead": true
+  },
+  {
+   "from": "q",
+   "to": "me"
+  },
+  {
+   "from": "q",
+   "to": "or"
+  },
+  {
+   "from": "q",
+   "to": "ta",
+   "dashed": true,
+   "noHead": true
+  },
+  {
+   "from": "q",
+   "to": "td",
+   "dashed": true,
+   "noHead": true
+  }
+ ],
+ "note": "Each partition is registered with ALL its values (state, city), so a filter on city alone is checked against every partition.\nNo 'leftmost key' rule as in a B-tree index. Add state = 'OR' when you mean one Portland."
+}

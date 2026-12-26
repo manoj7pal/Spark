@@ -1,0 +1,67 @@
+{
+ "title": "spark-submit: from script to running application",
+ "direction": "LR",
+ "nodes": [
+  {
+   "id": "p",
+   "label": "prog1.py\n+ dependencies",
+   "color": "gray"
+  },
+  {
+   "id": "s",
+   "label": "spark-submit\n--master yarn\n--deploy-mode\n--num-executors ...",
+   "color": "purple"
+  },
+  {
+   "id": "rm",
+   "label": "YARN\nResource Manager",
+   "color": "purple"
+  },
+  {
+   "id": "d",
+   "label": "Driver",
+   "color": "blue"
+  },
+  {
+   "id": "e",
+   "label": "Executors\nin containers",
+   "color": "green"
+  },
+  {
+   "id": "cfg",
+   "label": "Settings precedence:\n1. code (SparkSession.config)\n2. spark-submit flags / --conf\n3. spark-defaults.conf",
+   "color": "yellow"
+  }
+ ],
+ "edges": [
+  {
+   "from": "p",
+   "to": "s"
+  },
+  {
+   "from": "cfg",
+   "to": "s",
+   "dashed": true
+  },
+  {
+   "from": "s",
+   "to": "rm",
+   "label": "request resources"
+  },
+  {
+   "from": "s",
+   "to": "d",
+   "label": "client mode: starts driver locally"
+  },
+  {
+   "from": "rm",
+   "to": "d",
+   "dashed": true,
+   "label": "cluster mode: in AM container"
+  },
+  {
+   "from": "rm",
+   "to": "e"
+  }
+ ]
+}

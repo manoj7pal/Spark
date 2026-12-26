@@ -8,28 +8,39 @@
 
 ---
 
-## 📚 Documents
+## 📚 Documents: read them in this order
 
-| Document | Sections | Course weeks | Book chapters |
-|---|---|---|---|
-| [**00 · Foundations**](00_Foundations.md) | 1 Big Data & DE basics · 2 HDFS · 3 YARN · 4 MapReduce | 1–3 | Ch 15 (cluster managers) |
-| [**01 · Spark Core**](01_Spark_Core.md) | 1 Introduction · 2 RDD fundamentals · 3 Architecture & YARN (RM/NM/AM, uber mode, Spark UI & History Server) · 4 Jobs, stages & tasks · 5 RDD operations · 6 Partitioning · 7 Caching · 8 Shared variables | 3–4, 7–8 | Ch 1–2, 12–15, 17–19 |
-| [**02 · Spark SQL & DataFrames**](02_Spark_SQL_and_DataFrames.md) | 1 Why structure matters · 2 RDD vs DataFrame vs Dataset · 3 SparkSession, SparkConf & multiple sessions · 4 Creating DataFrames · 5 Reading data & schemas (nested, dates, read modes) · 6 Working with DataFrames (columns, select vs selectExpr, duplicates) · 7 DataFrames ↔ Spark SQL (global temp views) · 8 Spark tables (managed vs external) · 9 Spark catalog · 10 Caching DataFrames & tables · 11 Aggregations · 12 Window functions · 13 Case study: logs & pivot tables | 5–8 | Ch 4–7, 9–12, 19 |
-| [**03 · Performance Tuning**](03_Performance_Tuning.md) | 1 Two levels of optimization · 2 Executor sizing (thin / fat / balanced) · 3 Executor memory & off-heap | 5, 8 → *(more coming)* | Ch 15–17, 19 |
-| **04 · Structured Streaming** | *later* | | Ch 20–23 |
-| [**99 · Revision**](99_Revision.md) | 1 Cheat sheet + "my notes vs reality" · 2 Interview questions · 3 Glossary | all | |
+| # | Document | What you'll learn | Course weeks | Book chapters |
+|---|---|---|---|---|
+| 00 | [**Foundations**](00_Foundations.md) | Big Data basics, HDFS, YARN, MapReduce: the ideas Spark builds on | 1–3 | Ch 15 |
+| 01 | [**Spark Core & RDDs**](01_Spark_Core_and_RDDs.md) | What Spark is, RDDs, lazy evaluation & DAGs, jobs/stages/tasks, RDD operations, partitioning, caching basics, broadcast & accumulators | 3–4, 7 | Ch 1–2, 12–14, 19 |
+| 02 | [**Spark on a Cluster**](02_Spark_on_a_Cluster.md) | Driver & executors, client vs cluster mode, YARN in depth, Spark UI & History Server, static vs dynamic allocation, `spark-submit` | 4, 7–9 | Ch 15–18 |
+| 03 | [**DataFrames & Spark SQL**](03_DataFrames_and_Spark_SQL.md) | Why structured APIs are faster, RDD vs DataFrame vs Dataset, SparkSession, creating DataFrames, temp & global temp views | 5–6 | Ch 4–5, 10–11 |
+| 04 | [**Reading & Writing Data**](04_Reading_and_Writing_Data.md) | File formats, schemas, dates, read modes; save modes, `partitionBy`, partition pruning, `bucketBy`, output file sizes | 5–6, 9 | Ch 9 |
+| 05 | [**Transforming Data**](05_Transforming_Data.md) | Column operations, duplicates, nulls, aggregations, window functions, log analysis & pivot tables | 6, 8 | Ch 5–7 |
+| 06 | [**Tables, Catalog & Caching**](06_Tables_Catalog_and_Caching.md) | Managed vs external tables, the Spark catalog, caching DataFrames & tables, `REFRESH TABLE`, storage levels | 5, 7 | Ch 10, 19 |
+| 07 | [**Performance Tuning**](07_Performance_Tuning.md) | Optimization levels, executor sizing & memory, execution waves, how Spark picks the initial number of partitions, small files | 5, 8–9 | Ch 9, 15–17, 19 |
+| 08 | **Structured Streaming** | *later* | | Ch 20–23 |
+| 99 | [**Revision**](99_Revision.md) | Cheat sheet, "my notes vs reality" corrections, interview questions, glossary | all | |
+
+Each document takes one sitting: a few sections, each with an "In one line" summary, diagrams, a 🎤 interview answer under every sub-section, and key takeaways at the end. The links at the top and bottom of every document take you to the previous and next one.
 
 ## 📐 Folder layout
 
 ```
 MyNotes/
-├── README.md              ← index (you are here)
-├── 00_Foundations.md      ← Hadoop background
-├── 01_Spark_Core.md       ← RDDs, architecture, execution, caching, shared variables
-├── 02_Spark_SQL_and_DataFrames.md ← DataFrames, Spark SQL, schemas, tables, catalog, caching, aggregations, windows
-├── 03_Performance_Tuning.md       ← executor sizing, memory (extended in later weeks)
-├── 99_Revision.md         ← cheat sheet, interview Qs, glossary
-└── assets/diagrams/       ← Excalidraw diagrams (.png to view, .excalidraw to edit)
+├── README.md                         ← index (you are here)
+├── 00_Foundations.md                 ← Hadoop background
+├── 01_Spark_Core_and_RDDs.md         ← RDDs, execution, partitioning, caching basics, shared variables
+├── 02_Spark_on_a_Cluster.md          ← architecture, YARN, monitoring, allocation, spark-submit
+├── 03_DataFrames_and_Spark_SQL.md    ← structured APIs, SparkSession, creating DataFrames, views
+├── 04_Reading_and_Writing_Data.md    ← schemas & read modes; writing, partitioning, bucketing
+├── 05_Transforming_Data.md           ← columns, aggregations, window functions, case study
+├── 06_Tables_Catalog_and_Caching.md  ← tables, catalog, caching
+├── 07_Performance_Tuning.md          ← executor sizing & memory, parallelism, initial partitions
+├── 99_Revision.md                    ← cheat sheet, interview Qs, glossary
+├── assets/diagrams/                  ← Excalidraw diagrams (.png to view, .excalidraw to edit)
+└── _archive/                         ← earlier versions of the notes (kept, not used)
 ```
 
 **Symbols used throughout**
@@ -48,7 +59,7 @@ Diagrams follow one professional style: see [`assets/diagrams/_source/STYLE_GUID
 
 ## ➕ Adding new notes
 
-New course material goes into **one document per area** (extend an existing document, e.g. `03_Performance_Tuning.md`, or start a new one), with each topic as a numbered section:
+New course material goes into the document whose area it belongs to (e.g. a new tuning topic → `07_Performance_Tuning.md`). If a document grows past roughly 50 KB, or a new area starts (e.g. Structured Streaming), it gets its own document. Each topic is a numbered section:
 
 ```markdown
 ## N. Topic name
